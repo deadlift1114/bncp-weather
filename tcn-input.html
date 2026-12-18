@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#145a83">
+<title>BNCP Daily Weather Input · দৈনিক আবহাওয়া ইনপুট</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='16' fill='%23f2a900'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#eef3f9;--card:#fff;--ink:#14233a;--muted:#667789;--line:#dbe4ef;--blue:#145a83;--blue2:#1769aa;--ok:#14795c;--err:#b3382c;--sel:#e3f1fb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:17px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Bengali","Nirmala UI","Malgun Gothic",Arial,sans-serif;line-height:1.35;padding-bottom:env(safe-area-inset-bottom)}
+header{background:linear-gradient(115deg,#102b49,#145a83 65%,#1686a2);color:#fff;padding:20px 16px 18px}
+header .in{max-width:560px;margin:auto}
+.brand{font-size:11px;letter-spacing:2px;font-weight:700;opacity:.8}
+h1{font-size:1.45rem;margin:8px 0 2px;line-height:1.2}
+.bn{display:block;font-weight:600}
+.sub{font-size:.8rem;opacity:.85}
+main{max-width:560px;margin:auto;padding:14px 14px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 4px 14px rgba(20,45,75,.06)}
+.step{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.step b{background:var(--blue);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:.8rem;flex:none}
+label.lbl,.lbl{font-weight:700;font-size:1rem;display:block}
+.lbl small{display:block;font-weight:600;color:var(--muted);font-size:.85rem}
+input[type=text],input[type=date],textarea{width:100%;font:inherit;font-size:1.05rem;padding:13px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);min-height:50px}
+input:focus,textarea:focus{outline:none;border-color:var(--blue2)}
+textarea{min-height:110px;resize:vertical}
+.weather{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wbtn{border:3px solid var(--line);background:#fff;border-radius:16px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font:inherit;color:var(--ink);min-height:128px}
+.wbtn svg{width:62px;height:62px}
+.wbtn span{font-weight:800;font-size:1rem}
+.wbtn em{font-style:normal;font-size:.9rem;color:var(--muted);font-weight:600}
+.wbtn[aria-pressed=true]{border-color:var(--blue2);background:var(--sel);box-shadow:0 0 0 3px #1769aa22}
+.wbtn[aria-pressed=true] em{color:var(--blue)}
+.trow{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.trow:first-of-type{border-top:0}
+.trow .tl{font-weight:800}
+.trow .tl small{display:block;color:var(--muted);font-weight:600;font-size:.78rem;line-height:1.25}
+.trow input{text-align:center;font-weight:700;font-size:1.2rem}
+.trow input.bad{border-color:var(--err);background:#fff4f2}
+.hint{font-size:.82rem;color:var(--muted);margin:2px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:9px 13px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;color:var(--ink);text-align:left;line-height:1.2}
+.chip small{display:block;font-weight:600;color:var(--muted);font-size:.78rem}
+.chip[aria-pressed=true]{border-color:var(--blue2);background:var(--sel)}
+.sublbl{font-size:.9rem;font-weight:800;margin-top:12px}
+.sublbl small{color:var(--muted);font-weight:600}
+.submit{width:100%;border:0;border-radius:16px;background:var(--blue2);color:#fff;font:inherit;font-size:1.25rem;font-weight:800;padding:18px;min-height:64px;cursor:pointer;line-height:1.2}
+.submit small{display:block;font-weight:600;font-size:.95rem;opacity:.9}
+.submit:disabled{opacity:.6}
+.msg{border-radius:14px;padding:13px 14px;margin:0 0 12px;font-weight:700;font-size:.95rem;display:none}
+.msg.show{display:block}
+.msg.ok{background:#e4f5ee;color:var(--ok);border:1px solid #b6e0cf}
+.msg.err{background:#fdeceb;color:var(--err);border:1px solid #f1c3be}
+.msg.info{background:#fff6dd;color:#7a5a00;border:1px solid #f1dc9c}
+.msg small{display:block;font-weight:600}
+.status{font-size:.78rem;color:var(--muted);text-align:center;margin-top:12px}
+.recent{font-size:.85rem;color:var(--muted)}
+.recent div{padding:5px 0;border-top:1px solid var(--line)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<!-- weather icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+ <defs>
+  <linearGradient id="gSun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#f07a12"/></linearGradient>
+  <linearGradient id="gCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef4ff"/><stop offset="1" stop-color="#a9bfe6"/></linearGradient>
+  <linearGradient id="gDrop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa3ff"/><stop offset="1" stop-color="#1558e6"/></linearGradient>
+  <path id="cloudP" d="M18 46a10 10 0 0 1 1-20a14 14 0 0 1 27-3a11.5 11.5 0 0 1 2 23z"/>
+  <g id="sunG"><g stroke="#f5a000" stroke-width="3" stroke-linecap="round"><path d="M32 6v6M32 52v6M6 32h6M52 32h6M13.6 13.6l4.2 4.2M46.2 46.2l4.2 4.2M13.6 50.4l4.2-4.2M46.2 17.8l4.2-4.2"/></g><circle cx="32" cy="32" r="13" fill="url(#gSun)"/></g>
+  <symbol id="i-clear" viewBox="0 0 64 64"><use href="#sunG"/></symbol>
+  <symbol id="i-cloudy" viewBox="0 0 64 64"><use href="#cloudP" fill="url(#gCloud)" stroke="#8ea6d4" stroke-width="1.5" transform="translate(0 2)"/></symbol>
+  <symbol id="i-partly" viewBox="0 0 64 64"><g transform="translate(-9 -9) scale(.75)"><use href="#sunG"/></g><use href="#cloudP" fill="url(#gCloud)" stroke="#8ea6d4" stroke-width="1.5" transform="translate(9 6) scale(.82)"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 64 64"><use href="#cloudP" fill="url(#gCloud)" stroke="#8ea6d4" stroke-width="1.5" transform="translate(4 -6) scale(.88)"/><g fill="url(#gDrop)"><path d="M22 44c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z"/><path d="M33 47c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z"/><path d="M44 44c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z"/></g></symbol>
+ </defs>
+</svg>
+
+<header><div class="in">
+ <div class="brand">BNCP CAMP · TCN</div>
+ <h1>Daily Weather Input<span class="bn">দৈনিক আবহাওয়া ইনপুট</span></h1>
+ <div class="sub">Enter today's weather and temperature · আজকের আবহাওয়া ও তাপমাত্রা লিখুন</div>
+</div></header>
+
+<main>
+ <div id="msg" class="msg" role="status" aria-live="polite"></div>
+
+ <form id="f" novalidate autocomplete="off">
+  <section class="card">
+   <p class="step"><b>1</b><label class="lbl" for="author">Your name<small>আপনার নাম</small></label></p>
+   <input type="text" id="author" maxlength="60" placeholder="Name · নাম" autocomplete="name" required>
+  </section>
+
+  <section class="card">
+   <p class="step"><b>2</b><label class="lbl" for="date">Date<small>তারিখ</small></label></p>
+   <input type="date" id="date" required>
+  </section>
+
+  <section class="card">
+   <p class="step"><b>3</b><span class="lbl">Weather today<small>আজকের আবহাওয়া</small></span></p>
+   <div class="weather" id="weather" role="group" aria-label="Weather">
+    <button type="button" class="wbtn" data-w="clear" aria-pressed="false"><svg><use href="#i-clear"/></svg><span>Sunny</span><em>পরিষ্কার / রোদ</em></button>
+    <button type="button" class="wbtn" data-w="cloudy" aria-pressed="false"><svg><use href="#i-cloudy"/></svg><span>Cloudy</span><em>মেঘলা</em></button>
+    <button type="button" class="wbtn" data-w="partly_cloudy" aria-pressed="false"><svg><use href="#i-partly"/></svg><span>Partly cloudy</span><em>আংশিক মেঘলা</em></button>
+    <button type="button" class="wbtn" data-w="rain" aria-pressed="false"><svg><use href="#i-rain"/></svg><span>Rain</span><em>বৃষ্টি</em></button>
+   </div>
+  </section>
+
+  <section class="card">
+   <p class="step"><b>4</b><span class="lbl">Temperature (°C)<small>তাপমাত্রা (°C)</small></span></p>
+   <p class="hint">One number <b>32</b> or a range <b>31~33</b> (min~max). Leave empty if not measured.<br>একটি সংখ্যা <b>৩২</b> অথবা <b>৩১~৩৩</b> (সর্বনিম্ন~সর্বোচ্চ)। না মাপলে ফাঁকা রাখুন।</p>
+   <div id="temps"></div>
+  </section>
+
+  <section class="card">
+   <p class="step"><b>5</b><label class="lbl" for="note">Site remarks / equipment issue<small>সাইটের বিশেষ বিষয় / সরঞ্জাম সমস্যা</small></label></p>
+   <textarea id="note" maxlength="2000" placeholder="e.g. Power cut 15:00~15:30 · যেমন: বিদ্যুৎ বিভ্রাট ১৫:০০~১৫:৩০"></textarea>
+   <div class="sublbl">Equipment area (optional) <small>· সরঞ্জামের ধরন (ঐচ্ছিক)</small></div>
+   <div class="chips" id="fields" role="group" aria-label="Equipment area">
+    <button type="button" class="chip" data-v="보일러/에어컨" aria-pressed="false">Boiler / AC<small>বয়লার / এসি</small></button>
+    <button type="button" class="chip" data-v="배관/펌프" aria-pressed="false">Pipe / Pump<small>পাইপ / পাম্প</small></button>
+    <button type="button" class="chip" data-v="전기/전력" aria-pressed="false">Electrical / Power<small>বৈদ্যুতিক / পাওয়ার</small></button>
+    <button type="button" class="chip" data-v="취수/정수" aria-pressed="false">Intake / Water plant<small>পানি সংগ্রহ / পরিশোধন</small></button>
+    <button type="button" class="chip" data-v="건축/영선" aria-pressed="false">Building / Repair<small>ভবন / মেরামত</small></button>
+    <button type="button" class="chip" data-v="기타" aria-pressed="false">Other<small>অন্যান্য</small></button>
+   </div>
+   <div class="sublbl">Weather condition related (optional) <small>· আবহাওয়া সংশ্লিষ্ট (ঐচ্ছিক)</small></div>
+   <div class="chips" id="tags" role="group" aria-label="Weather condition">
+    <button type="button" class="chip" data-v="고온" aria-pressed="false">High heat<small>প্রচণ্ড গরম</small></button>
+    <button type="button" class="chip" data-v="저온/한파" aria-pressed="false">Cold<small>ঠান্ডা / শৈত্যপ্রবাহ</small></button>
+    <button type="button" class="chip" data-v="강우/누수" aria-pressed="false">Rain / Leak<small>বৃষ্টি / লিক</small></button>
+    <button type="button" class="chip" data-v="강풍/모래" aria-pressed="false">Strong wind / Sand<small>ঝড়ো হাওয়া / বালি</small></button>
+   </div>
+   <p class="hint">If you choose an equipment area, the remark is also saved in the equipment issue log.<br>সরঞ্জামের ধরন বাছাই করলে মন্তব্যটি সরঞ্জাম সমস্যার তালিকায়ও জমা হবে।</p>
+  </section>
+
+  <button class="submit" id="submit" type="submit">Submit<small>জমা দিন</small></button>
+ </form>
+
+ <section class="card" style="margin-top:14px" id="recentCard" hidden>
+  <div class="lbl">Sent from this phone<small>এই ফোন থেকে পাঠানো</small></div>
+  <div class="recent" id="recent"></div>
+ </section>
+ <div class="status" id="status"></div>
+</main>
+
+<script>
+(function(){
+"use strict";
+var SLOTS=[["1","07:00","Morning","সকাল"],["2","13:00","Afternoon","দুপুর"],["3","17:00","Evening","বিকাল"],["4","22:00","Night","রাত"],["5","03:00","After midnight","ভোররাত"]];
+var LS={sheet:"bncp.sheetUrl",pending:"bncp.pending.v3",local:"bncp.local.v3",name:"bncp.authorName",recent:"bncp.tcnRecent"};
+var $=function(id){return document.getElementById(id)};
+var weather=null, sheetUrl="";
+
+function lsGet(k,def){try{var v=localStorage.getItem(k);return v===null?def:JSON.parse(v)}catch(e){return def}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function lsStr(k){try{return localStorage.getItem(k)||""}catch(e){return ""}}
+function lsPut(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+/* ---------- build temperature rows ---------- */
+$("temps").innerHTML=SLOTS.map(function(s){
+ return '<div class="trow"><label class="tl" for="t'+s[0]+'">'+s[0]+' · '+s[1]+'<small>'+s[2]+' · '+s[3]+'</small></label>'+
+ '<input id="t'+s[0]+'" type="text" inputmode="decimal" autocomplete="off" placeholder="32 / 31~33" aria-label="'+s[1]+'"></div>';
+}).join("");
+
+/* ---------- helpers ---------- */
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function bnDigits(s){return String(s).replace(/[০-৯]/g,function(c){return String(c.charCodeAt(0)-2534)}).replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-1632)})}
+function parseTemp(raw){
+ var s=bnDigits(raw).trim().replace(/,/g,".").replace(/°c?|℃/gi,"").replace(/\s+/g," ");
+ if(!s) return {empty:true};
+ var m=s.match(/^(-?\d+(?:\.\d+)?)(?:\s*(?:~|–|—|-|to|থেকে)\s*(-?\d+(?:\.\d+)?))?$/i);
+ if(!m) return {bad:true};
+ var a=parseFloat(m[1]), b=m[2]===undefined?a:parseFloat(m[2]);
+ var lo=Math.min(a,b), hi=Math.max(a,b);
+ if(lo<-30||hi>80) return {bad:true};
+ return {v:[lo,hi]};
+}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function showMsg(kind,en,bn){var m=$("msg");m.className="msg show "+kind;m.innerHTML=en+"<small>"+bn+"</small>";m.scrollIntoView({behavior:"smooth",block:"start"})}
+
+/* ---------- state / controls ---------- */
+$("date").value=todayStr();
+$("author").value=lsStr(LS.name);
+$("weather").addEventListener("click",function(e){
+ var b=e.target.closest(".wbtn"); if(!b) return;
+ var same=weather===b.dataset.w; weather=same?null:b.dataset.w;
+ [].forEach.call(document.querySelectorAll(".wbtn"),function(x){x.setAttribute("aria-pressed",String(x.dataset.w===weather))});
+});
+$("fields").addEventListener("click",function(e){ /* single select */
+ var b=e.target.closest(".chip"); if(!b) return;
+ var was=b.getAttribute("aria-pressed")==="true";
+ [].forEach.call($("fields").children,function(x){x.setAttribute("aria-pressed","false")});
+ b.setAttribute("aria-pressed",String(!was));
+});
+$("tags").addEventListener("click",function(e){
+ var b=e.target.closest(".chip"); if(!b) return;
+ b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true"));
+});
+function selected(id){return [].filter.call($(id).children,function(x){return x.getAttribute("aria-pressed")==="true"}).map(function(x){return x.dataset.v})}
+
+/* ---------- sheet URL ---------- */
+function resolveSheetUrl(){
+ var q=""; try{q=new URLSearchParams(location.search).get("sheet")||""}catch(e){}
+ if(/^https:\/\/script\.google(?:usercontent)?\.com\//.test(q)){lsPut(LS.sheet,q)}
+ sheetUrl=lsStr(LS.sheet);
+ return fetch("./data.json",{cache:"no-cache"}).then(function(r){return r.ok?r.json():null}).then(function(d){
+  var u=d&&d.config&&d.config.sheetUrl; if(u&&/^https:\/\//.test(u)) sheetUrl=u;
+ }).catch(function(){}).then(updateStatus);
+}
+function updateStatus(){
+ var p=lsGet(LS.pending,[]).length;
+ $("status").textContent=(sheetUrl?"● Online sheet connected · অনলাইন শিট সংযুক্ত":"○ Sheet not connected – saved on this phone only · শিট সংযুক্ত নয় – শুধু এই ফোনে সংরক্ষিত")+(p?"  ·  Waiting to send: "+p+" · অপেক্ষমাণ: "+p:"");
+}
+
+/* ---------- send / queue ---------- */
+function post(item){
+ var ctl=("AbortController" in window)?new AbortController():null, t=setTimeout(function(){ctl&&ctl.abort()},25000);
+ return fetch(sheetUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(item),redirect:"follow",signal:ctl?ctl.signal:undefined})
+  .then(function(r){return r.json()}).then(function(j){clearTimeout(t);if(!j||!j.ok) throw new Error((j&&j.error)||"server");return j},function(e){clearTimeout(t);throw e});
+}
+function flush(){
+ if(!sheetUrl) return Promise.resolve(0);
+ var q=lsGet(LS.pending,[]); if(!q.length) return Promise.resolve(0);
+ var sent=0;
+ function next(){
+  q=lsGet(LS.pending,[]); if(!q.length) return Promise.resolve(sent);
+  return post(q[0]).then(function(){var cur=lsGet(LS.pending,[]);cur.shift();lsSet(LS.pending,cur);sent++;return next()});
+ }
+ return next().catch(function(){return sent}).then(function(n){updateStatus();return n});
+}
+function saveLocal(rec,issue,echo){ /* same-device fallback so index.html on this phone/PC still shows it */
+ var L=lsGet(LS.local,{records:{},issues:[],notes:{}});
+ L.records=L.records||{};L.issues=L.issues||[];
+ if(rec){var o=L.records[rec.date]||{date:rec.date,temps:{},note:""};
+  Object.keys(rec.temps).forEach(function(k){o.temps[k]=rec.temps[k]});
+  if(rec.weather){o.weather=rec.weather;delete o.weatherSeq}
+  if(rec.note) o.note=(o.note?o.note+"\n":"")+"["+(rec.author||"-")+"] "+rec.note;
+  if(rec.author) o.author=rec.author; if(echo) o._echo=true; L.records[rec.date]=o}
+ if(issue) L.issues.push(issue);
+ return lsSet(LS.local,L);
+}
+function remember(line){var r=lsGet(LS.recent,[]);r.unshift(line);lsSet(LS.recent,r.slice(0,5));renderRecent()}
+function renderRecent(){
+ var r=lsGet(LS.recent,[]);$("recentCard").hidden=!r.length;
+ $("recent").innerHTML=r.map(function(x){return "<div>"+String(x).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})+"</div>"}).join("");
+}
+
+$("f").addEventListener("submit",function(ev){
+ ev.preventDefault();
+ var author=$("author").value.trim(), date=$("date").value, note=$("note").value.trim();
+ if(!author){showMsg("err","Please enter your name.","আপনার নাম লিখুন।");$("author").focus();return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){showMsg("err","Please choose a date.","তারিখ বাছাই করুন।");$("date").focus();return}
+ var temps={},bad=false;
+ SLOTS.forEach(function(s){var el=$("t"+s[0]);el.classList.remove("bad");var p=parseTemp(el.value);if(p.bad){bad=true;el.classList.add("bad")}else if(p.v){temps[s[0]]=p.v}});
+ if(bad){showMsg("err","Check the red temperature boxes. Use e.g. 32 or 31~33.","লাল ঘরের তাপমাত্রা ঠিক করুন। যেমন ৩২ বা ৩১~৩৩।");return}
+ if(!weather&&!Object.keys(temps).length&&!note){showMsg("err","Please enter weather, temperature or a remark.","আবহাওয়া, তাপমাত্রা বা মন্তব্য লিখুন।");return}
+ lsPut(LS.name,author);
+ var rec={date:date,temps:temps,weather:weather,note:note,author:author};
+ var field=selected("fields")[0], tags=selected("tags"), issue=null;
+ if(field&&note) issue={date:date,month:date.slice(0,7),field:field,tags:tags,text:note,author:author};
+ var items=[{action:"record",uid:uid(),data:rec}];
+ if(issue) items.push({action:"issue",uid:uid(),data:issue});
+ var btn=$("submit"); btn.disabled=true;
+ var summary=date+" · "+author+(weather?" · "+weather:"")+(Object.keys(temps).length?" · T×"+Object.keys(temps).length:"")+(issue?" · issue":"");
+ if(!sheetUrl){
+  saveLocal(rec,issue?{id:"L"+Date.now(),date:issue.date,month:issue.month,field:issue.field,tags:issue.tags,text:issue.text,author:author,source:"local"}:null);
+  remember("📱 "+summary);btn.disabled=false;resetForm();
+  showMsg("info","Saved on this phone only (online sheet not connected yet).","শুধু এই ফোনে সংরক্ষিত হয়েছে (অনলাইন শিট এখনো সংযুক্ত নয়)।");
+  return;
+ }
+ var q=lsGet(LS.pending,[]);items.forEach(function(i){q.push(i)});lsSet(LS.pending,q);
+ saveLocal(rec,null,true); /* instant echo on this device; sheet copy replaces it after sync */
+ flush().then(function(){
+  var left=lsGet(LS.pending,[]).length; btn.disabled=false;
+  if(!left){remember("✅ "+summary);resetForm();showMsg("ok","Saved! Thank you.","সংরক্ষিত হয়েছে! ধন্যবাদ।");clearLocalEcho(date)}
+  else{remember("⏳ "+summary);resetForm();showMsg("info","No connection. Saved on this phone – it will be sent automatically when online.","ইন্টারনেট নেই। ফোনে সংরক্ষিত – অনলাইনে এলে নিজে থেকেই পাঠানো হবে।")}
+  updateStatus();
+ });
+});
+function clearLocalEcho(date){ /* sheet now holds it; drop the local echo so it cannot go stale */
+ var L=lsGet(LS.local,null); if(L&&L.records&&L.records[date]){delete L.records[date];lsSet(LS.local,L)}
+}
+function resetForm(){
+ weather=null;[].forEach.call(document.querySelectorAll(".wbtn,.chip"),function(x){x.setAttribute("aria-pressed","false")});
+ SLOTS.forEach(function(s){$("t"+s[0]).value="";$("t"+s[0]).classList.remove("bad")});$("note").value="";
+}
+
+renderRecent();
+resolveSheetUrl().then(flush);
+window.addEventListener("online",function(){flush()});
+document.addEventListener("visibilitychange",function(){if(!document.hidden)flush()});
+})();
+</script>
+</body>
+</html>

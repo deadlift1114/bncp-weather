@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="BNCP Camp daily atmospheric temperature, weather and facility issue monitoring">
+<title>BNCP Weather Monitoring</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='16' fill='%23f2a900'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#15243a;--muted:#6b7b90;--line:#e4eaf2;--blue:#1769aa;--cyan:#28a6c8;--hot:#e46d48;--cold:#3978c6;--green:#19876a;--shadow:0 8px 24px rgba(20,45,75,.07)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans KR","Malgun Gothic",system-ui,Arial,sans-serif}
+button{font:inherit;color:inherit}
+header{background:linear-gradient(115deg,#102b49,#145a83 65%,#1686a2);color:#fff;padding:24px max(18px,calc((100vw - 1200px)/2)) 22px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:12px;letter-spacing:2px;font-weight:800;opacity:.8}
+.status{font-size:11px;border:1px solid #ffffff66;border-radius:20px;padding:6px 11px;display:flex;gap:6px;align-items:center}
+.status i{width:8px;height:8px;border-radius:50%;background:#9aa8b8;display:inline-block}
+.status.ok i{background:#4be3a6}.status.err i{background:#ffb454}
+h1{font-size:clamp(24px,4vw,36px);margin:18px 0 5px;letter-spacing:-.8px}.sub{color:#d3e8f4;font-size:13px}
+.nav{position:sticky;top:0;z-index:20;background:#ffffffee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:0 max(14px,calc((100vw - 1200px)/2))}
+.nav a{padding:12px 13px;font-size:13px;font-weight:700;color:#42566e;text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent}
+.nav a:hover{color:var(--blue);border-bottom-color:#b9d8eb}
+.wrap{max-width:1200px;margin:auto;padding:18px 18px 30px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+select,.btn,.toolbar button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 13px;font-size:13px;cursor:pointer}
+select{font-weight:700}
+.btn.primary,.toolbar .primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.push{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:var(--shadow);min-width:0}
+.metric-label{font-size:12px;color:var(--muted)}.metric{font-size:27px;font-weight:800;margin-top:8px;letter-spacing:-1px}.metric-foot{font-size:11px;color:var(--muted);margin-top:4px}
+.section{margin-top:26px;scroll-margin-top:52px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px;flex-wrap:wrap}
+.section h2{font-size:18px;margin:0}.card h3{font-size:15px;margin:0 0 8px}.hint{font-size:11px;color:var(--muted)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:#fff;padding:7px 11px;border-radius:8px;font-size:12px;cursor:pointer}
+.tab.active{background:#e6f2fa;color:#075b91;border-color:#b9d8eb;font-weight:800}
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.two.eq{grid-template-columns:1fr 1fr}
+.chart svg{display:block;max-width:100%}
+.gl{stroke:#e8edf3;stroke-width:1}.ax{font-size:10px;fill:#8190a3}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:baseline}
+.empty{padding:34px 10px;text-align:center;color:#8896a8;font-size:13px}
+.wi{vertical-align:middle;flex:none}
+.wx-strip{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:14px;padding:12px 17px}
+.wx-strip .it{display:flex;align-items:center;gap:8px;font-size:13px}.wx-strip b{font-size:18px}
+.note-box{white-space:pre-wrap;font-size:13px;line-height:1.7;color:#33465c;min-height:120px;overflow-wrap:anywhere}
+textarea,input[type=text],input[type=date],input[type=month]{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;color:var(--ink);background:#fff}
+textarea{min-height:110px;resize:vertical}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dow{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px 0}
+.dow:first-child{color:#c2543a}
+.cell{border:1px solid var(--line);background:linear-gradient(var(--tint,transparent),var(--tint,transparent)),#fff;border-radius:10px;min-height:92px;padding:5px 4px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;position:relative}
+.cell.empty{border:0;background:none;cursor:default;min-height:0}
+.cell:hover{border-color:#8fc0de}.cell.sel{outline:2px solid var(--blue);outline-offset:-1px}.cell.future{opacity:.45}
+.cell .dn{align-self:flex-start;font-size:11px;font-weight:800;color:#506277;padding-left:3px}
+.cell .ct{font-size:15px;font-weight:800;color:#1d3d5c}.cell .cr{font-size:10px;color:var(--muted)}
+.cell .wic{display:flex;gap:1px;height:26px;align-items:center}
+.cell .mk{position:absolute;top:4px;right:5px;font-size:9px;font-weight:800;display:flex;gap:3px}
+.mk .n{color:#7c8ba0}.mk .i{background:#e46d48;color:#fff;border-radius:7px;padding:0 4px}
+.detail h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.slots{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+.slots td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.slots td:last-child{text-align:right;font-weight:800}
+.bar{height:7px;border-radius:4px;background:#e9eff6;position:relative;min-width:80px}
+.bar i{position:absolute;top:0;height:7px;border-radius:4px;background:linear-gradient(90deg,#3978c6,#e46d48)}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:12px;background:#eef3f8;color:#41566d;margin:2px 3px 2px 0}
+.table-wrap{overflow:auto}
+table.t{width:100%;border-collapse:collapse;font-size:12px}
+table.t th,table.t td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+table.t th{color:var(--muted);font-weight:700;background:#f8fafc;position:sticky;top:0}
+table.t td:first-child,table.t th:first-child{text-align:left}
+table.t tr:hover td{background:#f8fbff}
+.temp{font-weight:700;color:#244e70}.missing{color:#b0bac7}
+.best{background:#fff5df;font-weight:800}
+.edit{border:0;background:#edf4fa;color:#1769aa;padding:6px 9px;border-radius:6px;cursor:pointer}
+.yr{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;cursor:pointer}
+.yr input{margin:0}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+/* issues */
+.mx{border-collapse:collapse;width:100%;font-size:12px}
+.mx th,.mx td{padding:8px 6px;text-align:center;border:1px solid var(--line)}
+.mx th{background:#f8fafc;color:#52657b;font-weight:700}
+.mx td.c{cursor:pointer;font-weight:800;background:rgba(228,109,72,var(--a,0))}
+.mx td.c.on{outline:2px solid var(--blue);outline-offset:-2px}
+.mx td.c:hover{outline:1px solid #8fc0de}
+.mx th.rowh{text-align:left;white-space:nowrap}
+.tl{border-collapse:separate;border-spacing:3px;width:100%;font-size:11px}
+.tl th{font-weight:700;color:var(--muted);padding:2px}
+.tl td{border:1px solid var(--line);border-radius:7px;height:46px;text-align:center;cursor:pointer;vertical-align:middle;background:#fff;min-width:44px;padding:2px}
+.tl td.has{background:#fff7f2;border-color:#f0c9b8}.tl td.sel{outline:2px solid var(--blue)}
+.tl td .n{font-weight:800;font-size:13px;display:block}.tl td .tp{font-size:9px;color:var(--muted)}
+.tl td .dots{display:flex;gap:2px;justify-content:center}.tl td .dots i{width:6px;height:6px;border-radius:50%}
+.tl th.y{text-align:left;font-size:12px;color:var(--ink);padding-right:6px}
+.pat{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.pat div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.55;background:#fcfdff}
+.pat b{font-size:13px}
+.iss{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.55}
+.iss:first-child{border-top:0}
+.iss .when{width:84px;flex:none;font-weight:800;color:#3a5068;font-size:12px}
+.iss .tx{overflow-wrap:anywhere;white-space:pre-wrap}
+.iss .cx{font-size:11px;color:var(--muted);margin-top:3px}
+.chipf{display:inline-block;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:800;color:#fff;margin-right:5px}
+.chipt{display:inline-block;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:800;margin-right:4px;border:1px solid currentColor;background:#fff}
+/* forms */
+.form-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted)}
+.wsel{display:flex;gap:8px;flex-wrap:wrap}
+.wsel button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.wsel button[aria-pressed=true]{border-color:var(--blue);background:#e6f2fa;font-weight:800}
+.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.fchips{display:flex;gap:6px;flex-wrap:wrap}
+.fchips button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 10px;font-size:12px;cursor:pointer}
+.fchips button[aria-pressed=true]{background:#e6f2fa;border-color:var(--blue);font-weight:800;color:#075b91}
+.collapse{display:none;margin-top:12px}.collapse.open{display:block}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#15243a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+.toast.show{opacity:1}
+footer{text-align:center;color:#93a0b1;font-size:11px;padding:30px 14px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.two,.two.eq{grid-template-columns:1fr}.form-grid{grid-template-columns:repeat(2,1fr)}.push{margin-left:0}}
+@media(max-width:560px){.wrap{padding:12px}.grid{gap:8px}.card{padding:13px}.metric{font-size:22px}.cal{gap:3px}.cell{min-height:66px;padding:3px 1px}.cell .cr{display:none}.cell .ct{font-size:12px}.cell .wic{height:20px}.cell .wic svg{width:18px;height:18px}.cell .mk{display:none}.iss{flex-direction:column;gap:2px}.iss .when{width:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+ <defs>
+  <linearGradient id="gSun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#f07a12"/></linearGradient>
+  <linearGradient id="gCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef4ff"/><stop offset="1" stop-color="#a9bfe6"/></linearGradient>
+  <linearGradient id="gDrop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa3ff"/><stop offset="1" stop-color="#1558e6"/></linearGradient>
+  <path id="cloudP" d="M18 46a10 10 0 0 1 1-20a14 14 0 0 1 27-3a11.5 11.5 0 0 1 2 23z"/>
+  <g id="sunG"><g stroke="#f5a000" stroke-width="3" stroke-linecap="round"><path d="M32 6v6M32 52v6M6 32h6M52 32h6M13.6 13.6l4.2 4.2M46.2 46.2l4.2 4.2M13.6 50.4l4.2-4.2M46.2 17.8l4.2-4.2"/></g><circle cx="32" cy="32" r="13" fill="url(#gSun)"/></g>
+  <symbol id="i-clear" viewBox="0 0 64 64"><use href="#sunG"/></symbol>
+  <symbol id="i-cloudy" viewBox="0 0 64 64"><use href="#cloudP" fill="url(#gCloud)" stroke="#8ea6d4" stroke-width="1.5" transform="translate(0 2)"/></symbol>
+  <symbol id="i-partly" viewBox="0 0 64 64"><g transform="translate(-9 -9) scale(.75)"><use href="#sunG"/></g><use href="#cloudP" fill="url(#gCloud)" stroke="#8ea6d4" stroke-width="1.5" transform="translate(9 6) scale(.82)"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 64 64"><use href="#cloudP" fill="url(#gCloud)" stroke="#8ea6d4" stroke-width="1.5" transform="translate(4 -6) scale(.88)"/><g fill="url(#gDrop)"><path d="M22 44c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z"/><path d="M33 47c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z"/><path d="M44 44c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z"/></g></symbol>
+ </defs>
+</svg>
+
+<header>
+ <div class="topline"><div class="brand">BNCP CAMP · FACILITY MANAGEMENT</div><div class="status" id="syncChip"><i></i><span>데이터 불러오는 중…</span></div></div>
+ <h1>Weather Monitoring</h1><div class="sub">대기온도·날씨 기록 및 설비 이슈 통합 관리</div>
+</header>
+<nav class="nav" aria-label="섹션 이동"><a href="#overview">개요</a><a href="#calendar">일별 달력</a><a href="#compare">연·월 비교</a><a href="#issues">기상 vs 설비 이슈</a><a href="#data">입력·데이터</a><a href="./tcn-input.html">TCN 입력 페이지 ↗</a></nav>
+
+<main class="wrap">
+ <div class="toolbar">
+  <select id="yearSelect" aria-label="연도 선택"></select>
+  <button id="syncBtn" type="button">↻ 시트 동기화</button>
+  <a class="btn" href="./tcn-input.html" style="text-decoration:none;color:inherit">📱 TCN 입력 페이지</a>
+  <button class="primary push" id="addRecord" type="button">＋ 일일 기록 등록</button>
+ </div>
+
+ <section id="overview" class="section" style="margin-top:0">
+  <section class="grid" id="metrics"></section>
+  <div class="card wx-strip" id="wxStrip"></div>
+  <div class="section-head" style="margin-top:22px"><h2>월별 기온 추이</h2><span class="hint">시간대별 월 평균 · ℃ (구간 중간값)</span></div>
+  <div class="two">
+   <div class="card"><div class="chart" id="trendChart"></div><div class="legend" id="trendLegend"></div></div>
+   <div class="card"><div class="section-head"><h3 style="margin:0">월별 기상 이슈 / 비고</h3><span class="hint" id="noteMonthLabel"></span></div><div class="tabs" id="noteMonthTabs"></div><div style="margin-top:10px" id="noteBody"></div></div>
+  </div>
+ </section>
+
+ <section id="calendar" class="section">
+  <div class="section-head"><h2>일별 달력 · 날씨</h2><div class="tabs"><button class="tab active" id="vCal" type="button">달력</button><button class="tab" id="vTab" type="button">표</button></div></div>
+  <div class="tabs" id="monthTabs" style="margin-bottom:10px"></div>
+  <div class="two" id="calWrap">
+   <div class="card"><div class="cal" id="calGrid"></div><div class="legend" id="calLegend"></div></div>
+   <div class="card detail" id="dayDetail"></div>
+  </div>
+  <div class="card" style="padding:0;display:none" id="tableWrap"><div class="table-wrap" style="max-height:560px"><table class="t" style="min-width:760px"><thead id="dtHead"></thead><tbody id="dailyRows"></tbody></table></div></div>
+ </section>
+
+ <section id="compare" class="section">
+  <div class="section-head"><h2>연도별 · 월별 비교</h2><span class="hint">같은 달을 2023~2026년 나란히 비교</span></div>
+  <div class="card" style="margin-bottom:14px">
+   <div class="ctrl"><label class="hint" for="cmpMonth" style="font-size:12px;font-weight:700">비교 월</label><select id="cmpMonth"></select><span id="cmpYears" class="ctrl" style="margin:0"></span></div>
+   <div class="table-wrap"><table class="t" id="cmpTable" style="min-width:900px"></table></div>
+   <div class="hint" style="margin-top:6px">날씨 일수는 일별 대표 날씨 기준(하루에 두 가지 날씨가 기록된 날은 비 &gt; 흐림 &gt; 흐리다 갬 &gt; 맑음 순으로 대표값 선택). 노란 칸은 해당 열의 최대값입니다.</div>
+  </div>
+  <div class="two eq">
+   <div class="card"><h3 id="cmpT1">평균 · 최고 · 최저 기온</h3><div class="chart" id="cmpC1"></div></div>
+   <div class="card"><h3>시간대별 평균 온도</h3><div class="chart" id="cmpC2"></div></div>
+   <div class="card"><h3>날씨 상태별 일수</h3><div class="chart" id="cmpC3"></div></div>
+   <div class="card"><h3>연도별 월 평균 추이 (전체 12개월)</h3><div class="chart" id="cmpC4"></div></div>
+  </div>
+  <div class="legend" id="cmpLegend" style="margin-top:8px"></div>
+ </section>
+
+ <section id="issues" class="section">
+  <div class="section-head"><h2>월별 기상 vs 설비 이슈</h2><button class="btn primary" id="addIssueBtn" type="button">＋ 설비 이슈 기록</button></div>
+  <div class="card collapse" id="issueForm">
+   <h3>설비 이슈 기록</h3>
+   <div class="form-grid" style="grid-template-columns:repeat(3,1fr)">
+    <label class="field">날짜 (월만 알면 비워두기)<input type="date" id="isDate"></label>
+    <label class="field">월 (날짜 미입력 시)<input type="month" id="isMonth"></label>
+    <label class="field">작성자<input type="text" id="isAuthor" maxlength="60"></label>
+   </div>
+   <div class="field" style="margin-top:10px">설비 분야<div class="fchips" id="isFields"></div></div>
+   <div class="field" style="margin-top:10px">기상 조건 태그 (복수 선택)<div class="fchips" id="isTags"></div></div>
+   <label class="field" style="margin-top:10px">내용<textarea id="isText" maxlength="2000" placeholder="예: HFO Plant 정전 15:00~15:30, VCB trip"></textarea></label>
+   <div class="form-actions"><button class="btn" id="isCancel" type="button">취소</button><button class="btn primary" id="isSave" type="button">저장</button></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+   <div class="section-head"><h3 style="margin:0">연도 × 월 타임라인</h3><span class="hint">칸 = 이슈 건수 · 점 색 = 설비 분야 · 아래 숫자 = 월 평균 온도 / 비 온 날 · 클릭하면 아래 목록이 해당 월로 필터됩니다</span></div>
+   <div class="table-wrap"><table class="tl" id="tlGrid"></table></div>
+   <div class="legend" id="fieldLegend"></div>
+  </div>
+
+  <div class="two eq">
+   <div class="card">
+    <div class="section-head"><h3 style="margin:0">설비 분야 × 기상 분포</h3><div class="tabs" id="dimTabs"></div></div>
+    <div class="table-wrap"><table class="mx" id="mx"></table></div>
+    <div class="hint" style="margin-top:6px">진한 칸일수록 건수가 많습니다. 칸을 누르면 목록이 필터됩니다. 기상 태그는 복수 선택이라 한 건이 여러 열에 집계될 수 있습니다.</div>
+   </div>
+   <div class="card"><h3>반복 발생 패턴</h3><div class="pat" id="patterns"></div></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+   <div class="section-head"><h3 style="margin:0" id="issListTitle">이슈 목록</h3>
+    <div class="ctrl" style="margin:0"><select id="isYear" aria-label="연도"></select><select id="isMon" aria-label="월"></select><button class="btn" id="isClear" type="button">필터 해제</button></div></div>
+   <div id="issList" style="max-height:640px;overflow:auto"></div>
+  </div>
+ </section>
+
+ <section id="data" class="section">
+  <div class="section-head"><h2>일일 기록 등록 · 데이터 관리</h2></div>
+  <div class="card" id="recordForm">
+   <h3 id="formTitle">일일 기록 등록</h3>
+   <div class="form-grid" style="margin-top:6px">
+    <label class="field">날짜<input type="date" id="recordDate"></label>
+    <label class="field" id="lt1">1번 · 07:00<input type="text" id="t1" inputmode="decimal" placeholder="32 또는 31~33"></label>
+    <label class="field" id="lt2">2번 · 13:00<input type="text" id="t2" inputmode="decimal" placeholder="32 또는 31~33"></label>
+    <label class="field" id="lt3">3번 · 17:00<input type="text" id="t3" inputmode="decimal" placeholder="32 또는 31~33"></label>
+    <label class="field" id="lt4">4번 · 22:00<input type="text" id="t4" inputmode="decimal" placeholder="32 또는 31~33"></label>
+   </div>
+   <div class="form-grid" style="margin-top:8px;grid-template-columns:1fr 4fr">
+    <label class="field" id="lt5">5번 · 03:00<input type="text" id="t5" inputmode="decimal" placeholder="32 또는 31~33"></label>
+    <div class="field">날씨<div class="wsel" id="recWeather"></div></div>
+   </div>
+   <div class="form-grid" style="margin-top:8px;grid-template-columns:3fr 1fr">
+    <label class="field">특이사항 추가 (기존 메모 뒤에 이어 붙습니다)<textarea id="recordNote" style="min-height:70px" placeholder="해당 날짜의 기상 및 시설 영향 사항"></textarea></label>
+    <label class="field">작성자<input type="text" id="recAuthor" maxlength="60"></label>
+   </div>
+   <div class="hint" style="margin-top:6px">온도는 단일 숫자(32) 또는 최저~최고(31~33). 빈 칸은 기존 값을 유지합니다. 시트가 연결되어 있으면 즉시 공유됩니다.</div>
+   <div class="form-actions"><button class="btn" id="cancelForm" type="button">초기화</button><button class="btn primary" id="saveRecord" type="button">저장</button></div>
+  </div>
+
+  <div class="two eq" style="margin-top:14px">
+   <div class="card"><h3>연간 월 평균 온도</h3><div class="hint" style="margin-bottom:8px">일별 기록으로 계산한 값 · 괄호는 원본 엑셀 요약값</div><div class="table-wrap"><table class="t" style="min-width:0"><thead><tr><th>월</th><th>평균 온도</th><th>기록 일수</th></tr></thead><tbody id="annualRows"></tbody></table></div></div>
+   <div class="card"><h3>측정 시간 · 데이터 도구</h3>
+    <div class="note-box" style="min-height:0" id="slotInfo"></div>
+    <div class="ctrl" style="margin-top:12px"><button class="btn" id="exportCsv" type="button">CSV 다운로드</button><button class="btn" id="exportJson" type="button">JSON 백업</button><label class="btn" for="importFile">JSON 불러오기</label><input id="importFile" type="file" accept="application/json" hidden></div>
+    <div class="ctrl"><button class="btn" id="uploadLocal" type="button">이 브라우저 입력분 → 시트 전송</button><button class="btn" id="clearLocal" type="button">브라우저 입력분 비우기</button></div>
+    <div class="hint" id="localInfo"></div>
+   </div>
+  </div>
+ </section>
+</main>
+<footer>BNCP CAMP WEATHER MONITORING · data.json + Google Sheets(선택) · 시트 미연결 시 이 브라우저(localStorage)에 저장됩니다.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+/* ============ constants ============ */
+var DOW=["일","월","화","수","목","금","토"];
+var WX={clear:{ko:"맑음",c:"#f2a900",i:"i-clear"},cloudy:{ko:"흐림",c:"#7d8da1",i:"i-cloudy"},partly_cloudy:{ko:"흐리다 갬",c:"#4fa3d1",i:"i-partly"},rain:{ko:"비",c:"#2563eb",i:"i-rain"}};
+var WK=["clear","cloudy","partly_cloudy","rain"];
+var WPRI={rain:3,cloudy:2,partly_cloudy:1,clear:0};
+var SLOT_COLORS=["#1769aa","#28a6c8","#e46d48","#7b75c9","#19876a"];
+var YEAR_COLORS={2023:"#7f8fa6",2024:"#2a9d8f",2025:"#e9a23b",2026:"#6a4fbf"};
+var FIELD_COLORS={"보일러/에어컨":"#d9822b","배관/펌프":"#2a7fc1","전기/전력":"#b8860b","취수/정수":"#1f9d9a","건축/영선":"#8a6f4e","기타":"#7b84a0"};
+var TAG_COLORS={"고온":"#e0553a","저온/한파":"#4a78c9","강우/누수":"#159a9c","강풍/모래":"#b08a3e"};
+var FIELDS=Object.keys(FIELD_COLORS), TAGS=Object.keys(TAG_COLORS);
+var LS={sheet:"bncp.sheetUrl",pending:"bncp.pending.v3",local:"bncp.local.v3",name:"bncp.authorName",cache:"bncp.sheetCache.v3",view:"bncp.view"};
+var SEASONS=["봄","여름","가을","겨울"];
+var BANDS=["저온대 (15℃ 미만)","온화 (15~25℃)","고온 (25~35℃)","폭염대 (35℃ 이상)"];
+
+/* ============ helpers ============ */
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function lsStr(k){try{return localStorage.getItem(k)||""}catch(e){return ""}}
+function lsPut(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var avg=function(a){return a.length?a.reduce(function(s,v){return s+v},0)/a.length:null};
+var fmt=function(v,d){return v==null||!isFinite(v)?"—":v.toFixed(d==null?1:d)+"℃"};
+var pad=function(n){return String(n).padStart(2,"0")};
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function wi(w,s){return w&&WX[w]?'<svg class="wi" width="'+(s||24)+'" height="'+(s||24)+'" role="img" aria-label="'+WX[w].ko+'"><use href="#'+WX[w].i+'"/></svg>':""}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove("show")},3200)}
+function seasonOf(m){return m>=3&&m<=5?"봄":m>=6&&m<=8?"여름":m>=9&&m<=11?"가을":"겨울"}
+function bandOf(a){return a==null?null:a<15?BANDS[0]:a<25?BANDS[1]:a<35?BANDS[2]:BANDS[3]}
+function parseTemp(raw){
+ var s=String(raw||"").replace(/[০-৯]/g,function(c){return String(c.charCodeAt(0)-2534)}).trim().replace(/,/g,".").replace(/°c?|℃/gi,"");
+ if(!s) return {empty:true};
+ var m=s.match(/^(-?\d+(?:\.\d+)?)(?:\s*(?:~|–|—|-)\s*(-?\d+(?:\.\d+)?))?$/);
+ if(!m) return {bad:true};
+ var a=parseFloat(m[1]), b=m[2]===undefined?a:parseFloat(m[2]), lo=Math.min(a,b), hi=Math.max(a,b);
+ if(lo<-30||hi>80) return {bad:true};
+ return {v:[lo,hi]};
+}
+
+/* ============ state ============ */
+var CFG={sheetUrl:"",pollSeconds:60}, META={slots:{"1":"07:00","2":"13:00","3":"17:00","4":"22:00","5":"03:00"}};
+var BASE={records:[],issues:[],monthlyNotes:{},annualSummaries:{}};
+var SHEET=lsGet(LS.cache,{records:[],issues:[],monthlyNotes:{}});
+var LOCAL=lsGet(LS.local,{records:{},issues:[],notes:{}}); LOCAL.records=LOCAL.records||{};LOCAL.issues=LOCAL.issues||[];LOCAL.notes=LOCAL.notes||{};
+var R=new Map(), RECS=[], ISS=[], NOTES={}, BYYM={}, MSC={}, ISS_DATE={};
+var YEARS=[2023,2024,2025,2026];
+var selY=2026, selM=12, selDate=null, view="cal", editingNote=false, recWeather=null, lastSync=null, syncState="init";
+var cmp={month:12,years:{}}, iss={y:"all",m:0,dim:"tag",field:null,col:null}, isTags=[], isField=null;
+
+/* ============ merge ============ */
+function validDate(d){return typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)}
+function rebuild(){
+ var m=new Map();
+ BASE.records.forEach(function(r){if(!validDate(r.date))return;m.set(r.date,{date:r.date,temps:Object.assign({},r.temps),weather:WX[r.weather]?r.weather:null,weatherSeq:r.weatherSeq,note:r.note||"",author:""})});
+ function apply(r,isLocal){
+  if(!r||!validDate(r.date)) return;
+  var o=m.get(r.date); if(!o){o={date:r.date,temps:{},weather:null,note:"",author:""};m.set(r.date,o)}
+  var t=r.temps||{}; Object.keys(t).forEach(function(k){var v=t[k];if(Array.isArray(v)&&v.length===2&&isFinite(v[0])&&isFinite(v[1])&&+k>=1&&+k<=5)o.temps[k]=[+v[0],+v[1]]});
+  if(WX[r.weather]){o.weather=r.weather;o.weatherSeq=(Array.isArray(r.weatherSeq)&&r.weatherSeq.length>1&&r.weatherSeq.every(function(x){return WX[x]}))?r.weatherSeq:undefined}
+  if(r.note){o.note=isLocal?r.note:(o.note?o.note+"\n"+r.note:r.note)}
+  if(r.author) o.author=r.author;
+ }
+ (SHEET.records||[]).forEach(function(r){apply(r,false)});
+ Object.keys(LOCAL.records).forEach(function(k){apply(LOCAL.records[k],true)});
+ R=m; RECS=Array.from(m.values()).sort(function(a,b){return a.date<b.date?-1:1});
+ BYYM={};MSC={};
+ RECS.forEach(function(r){var y=r.date.slice(0,4),k=y+"-"+r.date.slice(5,7);(BYYM[y]=BYYM[y]||[]).push(r);(BYYM[k]=BYYM[k]||[]).push(r)});
+ var ys=new Set(YEARS);RECS.forEach(function(r){ys.add(+r.date.slice(0,4))});YEARS=Array.from(ys).sort();
+ var seen={},arr=[];
+ [].concat(BASE.issues||[],SHEET.issues||[],LOCAL.issues||[]).forEach(function(i){
+  if(!i||!i.text||!i.id||seen[i.id])return; var month=i.month||(validDate(i.date)?i.date.slice(0,7):""); if(!/^\d{4}-\d{2}$/.test(month))return;
+  seen[i.id]=1;arr.push({id:i.id,date:validDate(i.date)?i.date:null,month:month,field:FIELDS.indexOf(i.field)>=0?i.field:"기타",tags:(i.tags||[]).filter(function(t){return TAGS.indexOf(t)>=0}),text:String(i.text),author:i.author||"",source:i.source||""});
+ });
+ arr.sort(function(a,b){var ka=a.date||a.month+"-00",kb=b.date||b.month+"-00";return ka<kb?-1:ka>kb?1:0});
+ ISS=arr;ISS_DATE={};ISS.forEach(function(i){if(i.date)ISS_DATE[i.date]=(ISS_DATE[i.date]||0)+1});
+ NOTES=Object.assign({},BASE.monthlyNotes||{},SHEET.monthlyNotes||{},LOCAL.notes||{});
+}
+
+/* ============ stats ============ */
+function listOf(y,m){return BYYM[m?y+"-"+pad(m):String(y)]||[]}
+function stats(list){
+ var all=[],his=[],los=[],slot=[[],[],[],[],[]],w={clear:0,cloudy:0,partly_cloudy:0,rain:0},nt=0,nw=0;
+ list.forEach(function(r){var ks=Object.keys(r.temps);if(ks.length)nt++;ks.forEach(function(k){var v=r.temps[k];all.push((v[0]+v[1])/2);his.push(v[1]);los.push(v[0]);slot[+k-1].push((v[0]+v[1])/2)});if(r.weather){var main=r.weather;if(r.weatherSeq)main=r.weatherSeq.reduce(function(a,b){return WPRI[b]>WPRI[a]?b:a},r.weatherSeq[0]);w[main]++;nw++}});
+ return {n:list.length,nt:nt,nw:nw,avg:avg(all),max:his.length?Math.max.apply(null,his):null,min:los.length?Math.min.apply(null,los):null,slot:slot.map(avg),w:w};
+}
+function MS(y,m){var k=y+"-"+m;return MSC[k]||(MSC[k]=stats(listOf(y,m)))}
+function mainWeather(r){if(!r||!r.weather)return null;return r.weatherSeq?r.weatherSeq.reduce(function(a,b){return WPRI[b]>WPRI[a]?b:a},r.weatherSeq[0]):r.weather}
+
+/* ============ charts (inline SVG) ============ */
+function niceRange(vals,zero){var lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals);if(zero)lo=Math.min(0,lo);var sp=hi-lo,step=sp>60?10:sp>25?5:sp>10?2:sp>4?1:sp>2?.5:.25;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;if(hi===lo)hi=lo+step;return {lo:lo,hi:hi,step:step}}
+function frame(el,vals,zero,h){
+ var W=Math.max(280,el.clientWidth||600),H=h||240,L=38,Rr=12,T=14,B=28,gw=W-L-Rr,gh=H-T-B,r=niceRange(vals,zero);
+ var Y=function(v){return T+gh-(v-r.lo)/(r.hi-r.lo)*gh};
+ var s='<svg viewBox="0 0 '+W+" "+H+'" width="'+W+'" height="'+H+'" role="img">';
+ for(var v=r.lo;v<=r.hi+1e-9;v+=r.step){var y=Y(v);s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" class="gl"/><text x="'+(L-5)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" class="ax">'+(Math.round(v*100)/100)+"</text>"}
+ return {W:W,H:H,L:L,Rr:Rr,T:T,B:B,gw:gw,gh:gh,r:r,Y:Y,s:s};
+}
+function finite(a){return a.filter(function(v){return v!=null&&isFinite(v)})}
+function lineChart(el,cats,series,opt){
+ opt=opt||{};var vals=[];series.forEach(function(s){vals=vals.concat(finite(s.values))});
+ if(!vals.length){el.innerHTML='<div class="empty">표시할 데이터가 없습니다</div>';return}
+ var f=frame(el,vals,false,opt.h),s=f.s,X=function(i){return f.L+(cats.length>1?f.gw*i/(cats.length-1):f.gw/2)};
+ cats.forEach(function(c,i){s+='<text x="'+X(i).toFixed(1)+'" y="'+(f.H-9)+'" text-anchor="middle" class="ax">'+esc(c)+"</text>"});
+ series.forEach(function(se){var d="",pen=false;se.values.forEach(function(v,i){if(v==null||!isFinite(v)){pen=false;return}d+=(pen?"L":"M")+X(i).toFixed(1)+" "+f.Y(v).toFixed(1);pen=true});
+  s+='<path d="'+d+'" fill="none" stroke="'+se.color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  se.values.forEach(function(v,i){if(v==null||!isFinite(v))return;s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+f.Y(v).toFixed(1)+'" r="3.3" fill="'+se.color+'"><title>'+esc(se.name)+" · "+esc(cats[i])+": "+v.toFixed(1)+(opt.unit||"")+"</title></circle>"})});
+ el.innerHTML=s+"</svg>";
+}
+function barChart(el,cats,series,opt){
+ opt=opt||{};var vals=[];series.forEach(function(s){vals=vals.concat(finite(s.values))});
+ if(!vals.length){el.innerHTML='<div class="empty">표시할 데이터가 없습니다</div>';return}
+ var f=frame(el,vals,true,opt.h),s=f.s,gW=f.gw/cats.length,bw=Math.min(30,gW*.8/series.length),base=f.Y(Math.max(f.r.lo,Math.min(0,f.r.hi)));
+ cats.forEach(function(c,i){
+  var x0=f.L+gW*i+gW/2-bw*series.length/2;
+  s+='<text x="'+(f.L+gW*i+gW/2).toFixed(1)+'" y="'+(f.H-9)+'" text-anchor="middle" class="ax">'+esc(c)+"</text>";
+  series.forEach(function(se,j){var v=se.values[i];if(v==null||!isFinite(v))return;var y=f.Y(v),x=x0+bw*j;
+   s+='<rect x="'+(x+1).toFixed(1)+'" y="'+Math.min(y,base).toFixed(1)+'" width="'+(bw-2).toFixed(1)+'" height="'+Math.max(1,Math.abs(base-y)).toFixed(1)+'" rx="2" fill="'+se.color+'"><title>'+esc(se.name)+" · "+esc(c)+": "+v.toFixed(opt.dec==null?1:opt.dec)+(opt.unit||"")+"</title></rect>";
+   if(bw>=17)s+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(Math.min(y,base)-3).toFixed(1)+'" text-anchor="middle" style="font-size:9px;fill:#52657b">'+v.toFixed(opt.dec==null?1:opt.dec)+"</text>"});
+ });
+ el.innerHTML=s+"</svg>";
+}
+function legend(items){return items.map(function(i){return '<span><i class="dot" style="background:'+i[1]+'"></i>'+esc(i[0])+"</span>"}).join("")}
+
+/* ============ render: overview ============ */
+function renderOverview(){
+ var st=stats(listOf(selY));
+ $("metrics").innerHTML=[["연간 평균 온도",fmt(st.avg),"측정 구간 중간값 기준"],["최고 기록 온도",fmt(st.max),"구간 상한값 기준"],["최저 기록 온도",fmt(st.min),"구간 하한값 기준"],["온도 기록 일수",st.nt+"일","해당 연도 · 날씨 기록 "+st.nw+"일"]].map(function(x){return '<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div><div class="metric-foot">'+x[2]+"</div></div>"}).join("");
+ $("wxStrip").innerHTML='<span class="hint" style="font-weight:700">'+selY+"년 날씨 일수</span>"+WK.map(function(w){return '<span class="it">'+wi(w,30)+WX[w].ko+" <b>"+st.w[w]+"</b>일</span>"}).join("");
+ renderTrend();
+}
+function renderTrend(){
+ var cats=[],i,series=[];for(i=1;i<=12;i++)cats.push(i+"월");
+ for(var k=1;k<=5;k++){series.push({name:META.slots[k],color:SLOT_COLORS[k-1],values:cats.map(function(_,mi){return MS(selY,mi+1).slot[k-1]})})}
+ lineChart($("trendChart"),cats,series,{unit:"℃"});
+ $("trendLegend").innerHTML=legend(series.map(function(s,i){return [(i+1)+"번 "+s.name,s.color]}));
+}
+function renderNote(){
+ var key=selY+"-"+pad(selM);$("noteMonthLabel").textContent=selY+"년 "+selM+"월";
+ var tabs=Array.from({length:12},function(_,i){return '<button class="tab '+(selM===i+1?"active":"")+'" data-m="'+(i+1)+'" type="button">'+(i+1)+"월</button>"}).join("");
+ $("noteMonthTabs").innerHTML=tabs;
+ if(editingNote)return;
+ var t=NOTES[key];
+ $("noteBody").innerHTML='<div class="note-box">'+(t?esc(t):"등록된 월별 기상 이슈가 없습니다.\n\n[수정 / 등록]을 눌러 해당 월의 기상 상황과 시설 피해를 기록하세요.")+'</div><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" id="editNote" type="button">비고 수정 / 등록</button></div>';
+}
+/* ============ render: calendar ============ */
+function tint(a){if(a==null)return "transparent";var t=Math.max(0,Math.min(1,(a-5)/40));return "hsl("+Math.round(210-195*t)+" 80% 55% / .17)"}
+function renderMonthTabs(){$("monthTabs").innerHTML=Array.from({length:12},function(_,i){return '<button class="tab '+(selM===i+1?"active":"")+'" data-m="'+(i+1)+'" type="button">'+(i+1)+"월</button>"}).join("")}
+function renderCalendar(){
+ var first=new Date(selY,selM-1,1).getDay(),dim=new Date(selY,selM,0).getDate(),today=todayStr(),h=DOW.map(function(d){return '<div class="dow">'+d+"</div>"}).join("");
+ for(var i=0;i<first;i++)h+='<div class="cell empty"></div>';
+ for(var d=1;d<=dim;d++){
+  var ds=selY+"-"+pad(selM)+"-"+pad(d),r=R.get(ds),ks=r?Object.keys(r.temps):[],mids=ks.map(function(k){return (r.temps[k][0]+r.temps[k][1])/2}),a=avg(mids),lo=ks.length?Math.min.apply(null,ks.map(function(k){return r.temps[k][0]})):null,hi=ks.length?Math.max.apply(null,ks.map(function(k){return r.temps[k][1]})):null;
+  var seq=r&&r.weather?(r.weatherSeq||[r.weather]):[],ic=seq.map(function(w){return wi(w,seq.length>1?18:26)}).join("");
+  var mk=(r&&r.note?'<span class="n">●</span>':"")+(ISS_DATE[ds]?'<span class="i">'+ISS_DATE[ds]+"</span>":"");
+  h+='<button type="button" class="cell'+(ds===selDate?" sel":"")+(ds>today?" future":"")+'" data-d="'+ds+'" style="--tint:'+tint(a)+'" aria-label="'+ds+'"><span class="dn">'+d+'</span><span class="mk">'+mk+'</span><span class="wic">'+ic+'</span><span class="ct">'+(a==null?"—":a.toFixed(0)+"°")+'</span><span class="cr">'+(lo==null?"":lo+"~"+hi)+"</span></button>";
+ }
+ $("calGrid").innerHTML=h;
+ $("calLegend").innerHTML=WK.map(function(w){return '<span>'+wi(w,18)+" "+WX[w].ko+"</span>"}).join("")+'<span>● 메모 있음</span><span><b style="background:#e46d48;color:#fff;border-radius:7px;padding:0 5px;font-size:10px">n</b> 설비 이슈 건수</span><span>칸 색: 일 평균 온도(파랑→주황)</span>';
+ renderDetail();
+}
+function renderDetail(){
+ var el=$("dayDetail");
+ if(!selDate||selDate.slice(0,7)!==selY+"-"+pad(selM)){
+  var st=MS(selY,selM);
+  el.innerHTML="<h3>"+selY+"년 "+selM+"월 요약</h3>"+'<div class="pill">평균 '+fmt(st.avg)+'</div><div class="pill">최고 '+fmt(st.max)+'</div><div class="pill">최저 '+fmt(st.min)+"</div><div style=\"margin-top:8px\">"+WK.map(function(w){return '<span class="pill">'+wi(w,16)+" "+WX[w].ko+" "+st.w[w]+"일</span>"}).join("")+'</div><p class="hint" style="margin-top:14px">달력에서 날짜를 누르면 5개 시간대 온도·날씨·메모·설비 이슈를 볼 수 있습니다.</p>';
+  return;
+ }
+ var r=R.get(selDate),dt=new Date(selDate+"T00:00:00"),h="<h3>"+selDate+" ("+DOW[dt.getDay()]+")"+(r&&r.weather?" "+(r.weatherSeq||[r.weather]).map(function(w){return wi(w,34)}).join('<span class="hint">→</span>'):"")+"</h3>";
+ if(r&&r.weather)h+='<div class="pill">'+(r.weatherSeq||[r.weather]).map(function(w){return WX[w].ko}).join(" → ")+"</div>";
+ if(!r||(!Object.keys(r.temps).length&&!r.weather&&!r.note)){h+='<p class="hint">이 날짜의 기록이 없습니다.</p>'}
+ else{
+  var ks=Object.keys(r.temps),all=ks.map(function(k){return (r.temps[k][0]+r.temps[k][1])/2}),lo=ks.length?Math.min.apply(null,ks.map(function(k){return r.temps[k][0]})):null,hi=ks.length?Math.max.apply(null,ks.map(function(k){return r.temps[k][1]})):null;
+  h+='<div class="pill">평균 '+fmt(avg(all))+'</div><div class="pill">최고 '+fmt(hi)+'</div><div class="pill">최저 '+fmt(lo)+"</div>";
+  h+='<table class="slots">'+[1,2,3,4,5].map(function(k){var v=r.temps[k];var l=-5,sp=60;return "<tr><td>"+k+"번 · "+META.slots[k]+'</td><td style="width:42%">'+(v?'<div class="bar"><i style="left:'+Math.max(0,(v[0]-l)/sp*100).toFixed(1)+"%;width:"+Math.max(3,(v[1]-v[0])/sp*100).toFixed(1)+'%"></i></div>':"")+"</td><td>"+(v?(v[0]===v[1]?v[0]:v[0]+"~"+v[1])+"℃":'<span class="missing">—</span>')+"</td></tr>"}).join("")+"</table>";
+  if(r.note)h+='<div class="note-box" style="min-height:0;margin-bottom:8px"><b>메모</b>\n'+esc(r.note)+"</div>";
+  if(r.author)h+='<div class="hint">최근 입력: '+esc(r.author)+"</div>";
+ }
+ var di=ISS.filter(function(i){return i.date===selDate});
+ if(di.length)h+="<h3 style=\"margin-top:12px\">이 날의 설비 이슈</h3>"+di.map(function(i){return '<div class="iss"><div class="tx">'+chipF(i.field)+tagsHtml(i.tags)+"<br>"+esc(i.text)+"</div></div>"}).join("");
+ h+='<div style="margin-top:10px"><button class="btn" data-edit="'+selDate+'" type="button">이 날짜 기록 수정</button></div>';
+ el.innerHTML=h;
+}
+function renderTable(){
+ var list=listOf(selY,selM);
+ $("dtHead").innerHTML="<tr><th>날짜</th><th>날씨</th>"+[1,2,3,4,5].map(function(k){return "<th>"+k+"번 "+META.slots[k]+"</th>"}).join("")+"<th>메모</th><th>관리</th></tr>";
+ $("dailyRows").innerHTML=list.map(function(r){var seq=r.weather?(r.weatherSeq||[r.weather]):[];return "<tr><td>"+r.date+"</td><td>"+seq.map(function(w){return wi(w,22)}).join("")+"</td>"+[1,2,3,4,5].map(function(k){var v=r.temps[k];return '<td class="'+(v?"temp":"missing")+'">'+(v?(v[0]===v[1]?v[0]:v[0]+"~"+v[1])+"℃":"—")+"</td>"}).join("")+"<td>"+(r.note?"●":"—")+'</td><td><button class="edit" data-edit="'+r.date+'" type="button">수정</button></td></tr>'}).join("")||'<tr><td colspan="9" style="padding:28px;color:#8492a6">해당 월의 데이터가 없습니다.</td></tr>';
+}
+function setView(v){view=v;$("vCal").classList.toggle("active",v==="cal");$("vTab").classList.toggle("active",v==="tab");$("calWrap").style.display=v==="cal"?"":"none";$("tableWrap").style.display=v==="tab"?"":"none";if(v==="tab")renderTable()}
+
+/* ============ render: compare ============ */
+function renderCompare(){
+ var m=cmp.month,ys=YEARS.filter(function(y){return cmp.years[y]!==false});
+ $("cmpYears").innerHTML=YEARS.map(function(y){return '<label class="yr"><input type="checkbox" data-cy="'+y+'" '+(cmp.years[y]!==false?"checked":"")+'><i class="dot" style="background:'+(YEAR_COLORS[y]||"#888")+';margin:0"></i>'+y+"</label>"}).join("");
+ var label=m?m+"월":"연간 전체",rows=ys.map(function(y){return {y:y,s:stats(listOf(y,m))}});
+ var hd="<thead><tr><th>연도 / "+label+"</th><th>기록 일수</th><th>평균</th><th>최고</th><th>최저</th><th>전년 대비 평균</th>"+[1,2,3,4,5].map(function(k){return "<th>"+k+"번<br>"+META.slots[k]+"</th>"}).join("")+WK.map(function(w){return "<th>"+wi(w,20)+"<br>"+WX[w].ko+"</th>"}).join("")+"</tr></thead>";
+ function best(get){var v=rows.map(function(r){return get(r.s)}).filter(function(x){return x!=null});return v.length?Math.max.apply(null,v):null}
+ var bests={avg:best(function(s){return s.avg}),max:best(function(s){return s.max}),slot:[0,1,2,3,4].map(function(i){return best(function(s){return s.slot[i]})}),w:WK.map(function(w){return best(function(s){return s.w[w]})})};
+ var body="<tbody>"+rows.map(function(r){
+  var s=r.s,prev=stats(listOf(r.y-1,m)).avg,diff=(s.avg!=null&&prev!=null)?(s.avg-prev):null;
+  var c=function(v,b,d){return '<td class="'+(v!=null&&v===b&&rows.length>1?"best":"")+'">'+(v==null?'<span class="missing">—</span>':v.toFixed(d==null?1:d))+"</td>"};
+  return '<tr><td><i class="dot" style="background:'+(YEAR_COLORS[r.y]||"#888")+'"></i><b>'+r.y+"</b></td><td>"+(s.nt||"—")+(s.nt?"일":"")+"</td>"+c(s.avg,bests.avg)+c(s.max,bests.max)+'<td>'+(s.min==null?"—":s.min.toFixed(1))+"</td><td>"+(diff==null?"—":(diff>0?"+":"")+diff.toFixed(1)+"℃")+"</td>"+s.slot.map(function(v,i){return c(v,bests.slot[i])}).join("")+WK.map(function(w,i){return '<td class="'+(rows.length>1&&s.w[w]===bests.w[i]&&s.w[w]>0?"best":"")+'">'+(s.nw?s.w[w]:"—")+"</td>"}).join("")+"</tr>"}).join("")+"</tbody>";
+ $("cmpTable").innerHTML=hd+body;
+ $("cmpT1").textContent=label+" · 평균 · 최고 · 최저 기온 (℃)";
+ barChart($("cmpC1"),["평균","최고","최저"],rows.map(function(r){return {name:r.y+"년",color:YEAR_COLORS[r.y]||"#888",values:[r.s.avg,r.s.max,r.s.min]}}),{unit:"℃"});
+ barChart($("cmpC2"),[1,2,3,4,5].map(function(k){return k+"번 "+META.slots[k]}),rows.map(function(r){return {name:r.y+"년",color:YEAR_COLORS[r.y]||"#888",values:r.s.slot}}),{unit:"℃"});
+ barChart($("cmpC3"),WK.map(function(w){return WX[w].ko}),rows.map(function(r){return {name:r.y+"년",color:YEAR_COLORS[r.y]||"#888",values:WK.map(function(w){return r.s.nw?r.s.w[w]:null})}}),{unit:"일",dec:0});
+ var mc=Array.from({length:12},function(_,i){return (i+1)+"월"});
+ lineChart($("cmpC4"),mc,ys.map(function(y){return {name:y+"년",color:YEAR_COLORS[y]||"#888",values:mc.map(function(_,i){return MS(y,i+1).avg})}}),{unit:"℃"});
+ $("cmpLegend").innerHTML=legend(ys.map(function(y){return [y+"년",YEAR_COLORS[y]||"#888"]}));
+}
+
+/* ============ render: issues ============ */
+function chipF(f){return '<span class="chipf" style="background:'+FIELD_COLORS[f]+'">'+esc(f)+"</span>"}
+function tagsHtml(t){return (t||[]).map(function(x){return '<span class="chipt" style="color:'+TAG_COLORS[x]+'">'+esc(x)+"</span>"}).join("")}
+function issCtx(i){
+ var y=+i.month.slice(0,4),m=+i.month.slice(5,7),s=MS(y,m),p=[];
+ if(s.avg!=null)p.push("월 평균 "+s.avg.toFixed(1)+"℃");
+ if(s.nw)p.push("비 "+s.w.rain+"일 · 흐림 "+s.w.cloudy+"일");
+ if(i.date){var r=R.get(i.date);if(r){var w=r.weather?(r.weatherSeq||[r.weather]).map(function(x){return WX[x].ko}).join("→"):null;if(w)p.push("당일 "+w);var ks=Object.keys(r.temps);if(ks.length)p.push("당일 "+Math.min.apply(null,ks.map(function(k){return r.temps[k][0]}))+"~"+Math.max.apply(null,ks.map(function(k){return r.temps[k][1]}))+"℃")}}
+ return p.join(" · ");
+}
+function dimCols(){
+ if(iss.dim==="tag")return TAGS.concat(["태그 없음"]);
+ if(iss.dim==="season")return SEASONS;
+ if(iss.dim==="band")return BANDS;
+ return WK.map(function(w){return WX[w].ko}).concat(["날짜·날씨 미상"]);
+}
+function dimVals(i){
+ if(iss.dim==="tag")return i.tags.length?i.tags:["태그 없음"];
+ var y=+i.month.slice(0,4),m=+i.month.slice(5,7);
+ if(iss.dim==="season")return [seasonOf(m)];
+ if(iss.dim==="band")return [bandOf(MS(y,m).avg)||"—"];
+ var r=i.date&&R.get(i.date),w=r&&mainWeather(r);return [w?WX[w].ko:"날짜·날씨 미상"];
+}
+function baseIssues(){ /* year/month filter only */
+ return ISS.filter(function(i){return (iss.y==="all"||i.month.slice(0,4)===String(iss.y))&&(!iss.m||+i.month.slice(5,7)===iss.m)});
+}
+function renderIssues(){
+ /* filter selects */
+ $("isYear").innerHTML='<option value="all">전체 연도</option>'+YEARS.map(function(y){return '<option value="'+y+'">'+y+"년</option>"}).join("");$("isYear").value=String(iss.y);
+ $("isMon").innerHTML='<option value="0">전체 월</option>'+Array.from({length:12},function(_,i){return '<option value="'+(i+1)+'">'+(i+1)+"월</option>"}).join("");$("isMon").value=String(iss.m);
+ /* timeline */
+ var th="<tr><th></th>"+Array.from({length:12},function(_,i){return "<th>"+(i+1)+"월</th>"}).join("")+"</tr>";
+ YEARS.forEach(function(y){
+  th+='<tr><th class="y">'+y+"</th>"+Array.from({length:12},function(_,i){
+   var m=i+1,key=y+"-"+pad(m),list=ISS.filter(function(x){return x.month===key}),s=MS(y,m),fs=Array.from(new Set(list.map(function(x){return x.field})));
+   var sel=iss.y===y&&iss.m===m;
+   return '<td class="'+(list.length?"has ":"")+(sel?"sel":"")+'" data-y="'+y+'" data-m="'+m+'" title="'+esc(key+" · "+(list.length?list.length+"건 ("+fs.join(", ")+")":"이슈 없음"))+'"><span class="n">'+(list.length||"·")+'</span><span class="dots">'+fs.slice(0,5).map(function(f){return '<i style="background:'+FIELD_COLORS[f]+'"></i>'}).join("")+'</span><span class="tp">'+(s.avg==null?"":s.avg.toFixed(0)+"° / 비"+s.w.rain)+"</span></td>"}).join("")+"</tr>";
+ });
+ $("tlGrid").innerHTML=th;
+ $("fieldLegend").innerHTML=legend(FIELDS.map(function(f){return [f,FIELD_COLORS[f]]}));
+ /* matrix */
+ $("dimTabs").innerHTML=[["tag","기상 태그"],["season","계절"],["band","온도대"],["wx","당일 날씨"]].map(function(d){return '<button class="tab '+(iss.dim===d[0]?"active":"")+'" data-dim="'+d[0]+'" type="button">'+d[1]+"</button>"}).join("");
+ var cols=dimCols(),cnt={},max=1,src=baseIssues();
+ FIELDS.forEach(function(f){cnt[f]={};cols.forEach(function(c){cnt[f][c]=0})});
+ src.forEach(function(i){dimVals(i).forEach(function(c){if(cnt[i.field]&&cnt[i.field][c]!=null){cnt[i.field][c]++;if(cnt[i.field][c]>max)max=cnt[i.field][c]}})});
+ var mx="<tr><th>설비 분야</th>"+cols.map(function(c){return "<th>"+esc(c)+"</th>"}).join("")+"<th>합계</th></tr>";
+ FIELDS.forEach(function(f){var tot=src.filter(function(i){return i.field===f}).length;mx+='<tr><th class="rowh"><i class="dot" style="background:'+FIELD_COLORS[f]+'"></i>'+f+"</th>"+cols.map(function(c){var n=cnt[f][c];return '<td class="c'+(iss.field===f&&iss.col===c?" on":"")+'" data-f="'+esc(f)+'" data-c="'+esc(c)+'" style="--a:'+(n?(.12+.7*n/max).toFixed(2):0)+'">'+(n||"")+"</td>"}).join("")+"<td><b>"+tot+"</b></td></tr>"});
+ $("mx").innerHTML=mx;
+ /* recurring patterns (all years) */
+ var groups={};
+ ISS.forEach(function(i){var m=+i.month.slice(5,7);[["계절:"+seasonOf(m),"계절 "+seasonOf(m)]].concat(i.tags.map(function(t){return ["태그:"+t,t]})).forEach(function(g){var k=i.field+"|"+g[0];var o=groups[k]=groups[k]||{f:i.field,g:g[1],n:0,y:{},m:{}};o.n++;o.y[i.month.slice(0,4)]=1;o.m[m]=1})});
+ var pats=Object.keys(groups).map(function(k){return groups[k]}).filter(function(o){return o.n>=3&&Object.keys(o.y).length>=2}).sort(function(a,b){return b.n-a.n}).slice(0,8);
+ $("patterns").innerHTML=pats.length?pats.map(function(o){return '<div><b>'+chipF(o.f)+esc(o.g)+"</b> · "+o.n+"건<br>"+Object.keys(o.y).join(" · ")+"년 반복 · "+Object.keys(o.m).map(Number).sort(function(a,b){return a-b}).join("·")+"월</div>"}).join(""):'<div class="hint">반복 패턴(3건 이상, 2개 연도 이상)이 아직 없습니다.</div>';
+ /* list */
+ var list=src.filter(function(i){return !iss.field||(i.field===iss.field&&dimVals(i).indexOf(iss.col)>=0)});
+ var parts=[iss.y==="all"?"전체 연도":iss.y+"년",iss.m?iss.m+"월":"전체 월"];if(iss.field)parts.push(iss.field+" × "+iss.col);
+ $("issListTitle").textContent="이슈 목록 · "+parts.join(" · ")+" ("+list.length+"건)";
+ $("issList").innerHTML=list.length?list.slice().reverse().map(function(i){return '<div class="iss"><div class="when">'+(i.date||i.month)+(i.date?"":"<br><span class=\"hint\">월 기록</span>")+'</div><div><div class="tx">'+chipF(i.field)+tagsHtml(i.tags)+"<br>"+esc(i.text)+'</div><div class="cx">'+esc(issCtx(i))+(i.author?" · 작성 "+esc(i.author):"")+(i.source==="sheet"||i.source==="local"?" · "+(i.source==="sheet"?"시트":"이 브라우저"):"")+"</div></div></div>"}).join(""):'<div class="empty">조건에 맞는 설비 이슈가 없습니다.</div>';
+}
+
+/* ============ render: data ============ */
+function renderData(){
+ var st=listOf(selY),sum=(BASE.annualSummaries||{})[selY]||[];
+ $("annualRows").innerHTML=Array.from({length:12},function(_,i){var s=MS(selY,i+1),x=sum[i];return "<tr><td>"+(i+1)+"월</td><td>"+fmt(s.avg)+(x!=null?' <span class="hint">('+x.toFixed(1)+"℃)</span>":"")+"</td><td>"+s.nt+"일</td></tr>"}).join("");
+ $("slotInfo").textContent=[1,2,3,4,5].map(function(k){return k+"번　"+META.slots[k]}).join("\n")+"\n\n※ 온도는 최저~최고 구간(또는 단일 값)으로 저장되며 통계는 구간 중간값을 사용합니다.\n※ 누락된 측정값은 평균에서 제외됩니다.\n※ 날씨는 원본 엑셀 달력의 아이콘(해/구름/구름 뒤 해/구름+물방울)에서 추출했습니다.";
+ for(var k=1;k<=5;k++)$("lt"+k).firstChild.nodeValue=k+"번 · "+META.slots[k];
+ var nl=Object.keys(LOCAL.records).length+LOCAL.issues.length+Object.keys(LOCAL.notes).length;
+ $("localInfo").textContent="이 브라우저에 저장된 입력분: "+nl+"건"+(CFG.sheetUrl?" (시트 연결됨 — 전송 후 비워도 됩니다)":" (시트 미연결 — 이 브라우저에서만 보입니다)");
+ void st;
+}
+
+function renderAll(){
+ renderOverview();renderNote();renderMonthTabs();renderCalendar();if(view==="tab")renderTable();renderCompare();renderIssues();renderData();
+}
+
+/* ============ sheet sync / queue ============ */
+function setChip(kind,txt){var c=$("syncChip");c.className="status "+kind;c.lastChild.textContent=txt}
+function chipUpdate(){
+ var p=lsGet(LS.pending,[]).length;
+ if(!CFG.sheetUrl)return setChip("","시트 미연결 · data.json + 이 브라우저 저장");
+ if(syncState==="ok")return setChip("ok","시트 연동 · "+(lastSync?pad(lastSync.getHours())+":"+pad(lastSync.getMinutes())+" 동기화":"")+(p?" · 전송 대기 "+p:""));
+ if(syncState==="err")return setChip("err","시트 연결 실패 · 저장된 사본 사용"+(p?" · 전송 대기 "+p:""));
+ setChip("","시트 동기화 중…");
+}
+function post(item){
+ var ctl=("AbortController" in window)?new AbortController():null,t=setTimeout(function(){if(ctl)ctl.abort()},25000);
+ return fetch(CFG.sheetUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:item.action,uid:item.uid,data:item.data}),redirect:"follow",signal:ctl?ctl.signal:undefined}).then(function(r){return r.json()}).then(function(j){clearTimeout(t);if(!j||!j.ok)throw new Error((j&&j.error)||"server");return j},function(e){clearTimeout(t);throw e});
+}
+function onSent(item){
+ LOCAL=lsGet(LS.local,LOCAL);LOCAL.records=LOCAL.records||{};LOCAL.issues=LOCAL.issues||[];LOCAL.notes=LOCAL.notes||{};
+ if(item.action==="record"){var o=LOCAL.records[item.data.date];if(o&&o._echo)delete LOCAL.records[item.data.date]}
+ else if(item.action==="issue"&&item.lid){LOCAL.issues=LOCAL.issues.filter(function(i){return i.id!==item.lid})}
+ else if(item.action==="monthlyNote"){if(LOCAL._echoNotes&&LOCAL._echoNotes[item.data.month]){delete LOCAL.notes[item.data.month];delete LOCAL._echoNotes[item.data.month]}}
+ lsSet(LS.local,LOCAL);
+}
+function flush(){
+ if(!CFG.sheetUrl)return Promise.resolve(0);
+ var sent=0;
+ function next(){var q=lsGet(LS.pending,[]);if(!q.length)return Promise.resolve(sent);
+  return post(q[0]).then(function(){var cur=lsGet(LS.pending,[]);var it=cur.shift();lsSet(LS.pending,cur);onSent(it||q[0]);sent++;return next()})}
+ return next().catch(function(){return sent});
+}
+function sync(manual){
+ if(!CFG.sheetUrl){chipUpdate();return Promise.resolve()}
+ return flush().then(function(){
+  var u=CFG.sheetUrl+(CFG.sheetUrl.indexOf("?")>=0?"&":"?")+"t="+Date.now();
+  return fetch(u,{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+   if(!j||!j.ok)throw new Error("bad");
+   SHEET={records:j.records||[],issues:j.issues||[],monthlyNotes:j.monthlyNotes||{}};lsSet(LS.cache,SHEET);lastSync=new Date();syncState="ok";
+   if(manual)toast("시트와 동기화했습니다.");
+  });
+ }).catch(function(){syncState="err";if(manual)toast("시트에 연결하지 못했습니다. 저장된 사본을 표시합니다.")}).then(function(){LOCAL=lsGet(LS.local,LOCAL);rebuild();chipUpdate();renderAll()});
+}
+function commit(items){ /* items: [{action,data,lid?}] */
+ if(CFG.sheetUrl){var q=lsGet(LS.pending,[]);items.forEach(function(i){q.push({action:i.action,uid:uid(),data:i.data,lid:i.lid})});lsSet(LS.pending,q)}
+ lsSet(LS.local,LOCAL);rebuild();renderAll();chipUpdate();
+ if(CFG.sheetUrl)sync(false);
+}
+
+/* ============ record form ============ */
+function renderRecWeather(){
+ $("recWeather").innerHTML=WK.map(function(w){return '<button type="button" data-w="'+w+'" aria-pressed="'+(recWeather===w)+'">'+wi(w,26)+WX[w].ko+"</button>"}).join("");
+}
+function openForm(date){
+ var r=date?R.get(date):null;
+ $("formTitle").textContent=r?"일일 기록 수정 · "+date:"일일 기록 등록";
+ $("recordDate").value=date||todayStr();
+ for(var k=1;k<=5;k++){var v=r&&r.temps[k];$("t"+k).value=v?(v[0]===v[1]?v[0]:v[0]+"~"+v[1]):"";$("t"+k).style.borderColor=""}
+ recWeather=r&&r.weather?(r.weatherSeq?mainWeather(r):r.weather):null;renderRecWeather();
+ $("recordNote").value="";$("recAuthor").value=lsStr(LS.name);
+ $("recordForm").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function saveRecord(){
+ var date=$("recordDate").value;if(!validDate(date)){toast("날짜를 입력해 주세요.");return}
+ var temps={},bad=false;
+ for(var k=1;k<=5;k++){var el=$("t"+k);el.style.borderColor="";var p=parseTemp(el.value);if(p.bad){bad=true;el.style.borderColor="#e46d48"}else if(p.v)temps[k]=p.v}
+ if(bad){toast("온도 형식을 확인해 주세요. 예: 32 또는 31~33");return}
+ var note=$("recordNote").value.trim(),author=$("recAuthor").value.trim();
+ var cur=R.get(date),curMain=cur&&cur.weather?(cur.weatherSeq?mainWeather(cur):cur.weather):null;
+ var weather=recWeather&&recWeather!==curMain?recWeather:(recWeather&&!cur?recWeather:null);
+ if(recWeather&&cur&&cur.weatherSeq&&recWeather===curMain)weather=null;
+ if(!Object.keys(temps).length&&!weather&&!note){toast("저장할 변경 내용이 없습니다.");return}
+ if(author)lsPut(LS.name,author);
+ var o=LOCAL.records[date]||{date:date,temps:{},note:""};
+ Object.keys(temps).forEach(function(k){o.temps[k]=temps[k]});
+ if(weather){o.weather=weather;delete o.weatherSeq}
+ if(note){var base=(R.get(date)||{}).note||"";o.note=(base?base+"\n":"")+(author?"["+author+"] ":"")+note}
+ if(author)o.author=author;
+ if(CFG.sheetUrl)o._echo=true;
+ LOCAL.records[date]=o;
+ selY=+date.slice(0,4);selM=+date.slice(5,7);selDate=date;
+ $("yearSelect").value=String(selY);
+ commit([{action:"record",data:{date:date,temps:temps,weather:weather,note:note,author:author||"관리자"}}]);
+ toast(CFG.sheetUrl?"저장했습니다. 시트로 전송합니다.":"저장했습니다. (이 브라우저)");
+}
+
+/* ============ issue form ============ */
+function renderIssueForm(){
+ $("isFields").innerHTML=FIELDS.map(function(f){return '<button type="button" data-f="'+esc(f)+'" aria-pressed="'+(isField===f)+'">'+esc(f)+"</button>"}).join("");
+ $("isTags").innerHTML=TAGS.map(function(t){return '<button type="button" data-t="'+esc(t)+'" aria-pressed="'+(isTags.indexOf(t)>=0)+'">'+esc(t)+"</button>"}).join("");
+}
+function saveIssue(){
+ var date=$("isDate").value,month=$("isMonth").value,text=$("isText").value.trim(),author=$("isAuthor").value.trim();
+ if(!isField){toast("설비 분야를 선택해 주세요.");return}
+ if(!text){toast("내용을 입력해 주세요.");return}
+ if(!validDate(date)&&!/^\d{4}-\d{2}$/.test(month)){toast("날짜 또는 월을 입력해 주세요.");return}
+ if(!validDate(date))date="";
+ var mo=date?date.slice(0,7):month,lid="L"+uid();
+ if(author)lsPut(LS.name,author);
+ LOCAL.issues.push({id:lid,date:date||null,month:mo,field:isField,tags:isTags.slice(),text:text,author:author,source:CFG.sheetUrl?"":"local"});
+ commit([{action:"issue",lid:lid,data:{date:date,month:mo,field:isField,tags:isTags.slice(),text:text,author:author||"관리자"}}]);
+ $("isText").value="";isField=null;isTags=[];renderIssueForm();$("issueForm").classList.remove("open");toast("설비 이슈를 저장했습니다.");
+}
+
+/* ============ export / import ============ */
+function download(name,content,type){var b=new Blob([content],{type:type}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u)},500)}
+function exportCsv(){
+ var rows=[["date","weather","slot1_"+META.slots[1],"slot2_"+META.slots[2],"slot3_"+META.slots[3],"slot4_"+META.slots[4],"slot5_"+META.slots[5],"note"]];
+ RECS.forEach(function(r){rows.push([r.date,r.weather?(r.weatherSeq||[r.weather]).map(function(w){return WX[w].ko}).join("→"):""].concat([1,2,3,4,5].map(function(k){var v=r.temps[k];return v?(v[0]===v[1]?v[0]:v[0]+"~"+v[1]):""}),[r.note||""]))});
+ download("BNCP_weather_records.csv","\uFEFF"+rows.map(function(r){return r.map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}).join(",")}).join("\n"),"text/csv;charset=utf-8");
+}
+function exportJson(){
+ var recs=RECS.map(function(r){var o={date:r.date,temps:r.temps,weather:r.weather,note:r.note||""};if(r.weatherSeq)o.weatherSeq=r.weatherSeq;return o});
+ download("BNCP_weather_backup.json",JSON.stringify({version:3,config:{sheetUrl:CFG.sheetUrl,pollSeconds:CFG.pollSeconds},sourceYears:YEARS,timeSlots:META.slots,records:recs,monthlyNotes:NOTES,issues:ISS,annualSummaries:BASE.annualSummaries||{}}),"application/json");
+}
+function importJson(file){
+ file.text().then(function(t){
+  var d=JSON.parse(t);if(!d||!Array.isArray(d.records))throw new Error("format");
+  var n=0;d.records.forEach(function(r){if(validDate(r.date)){LOCAL.records[r.date]={date:r.date,temps:r.temps||{},weather:r.weather||null,weatherSeq:r.weatherSeq,note:r.note||""};n++}});
+  (d.issues||[]).forEach(function(i){if(i&&i.id&&!LOCAL.issues.some(function(x){return x.id===i.id}))LOCAL.issues.push(i)});
+  Object.keys(d.monthlyNotes||{}).forEach(function(k){LOCAL.notes[k]=d.monthlyNotes[k]});
+  lsSet(LS.local,LOCAL);rebuild();renderAll();toast("불러왔습니다 ("+n+"일 기록).");
+ }).catch(function(){toast("올바른 백업 JSON 파일이 아닙니다.")});
+}
+function uploadLocal(){
+ if(!CFG.sheetUrl){toast("시트가 연결되어 있지 않습니다. (data.json의 config.sheetUrl)");return}
+ var items=[];
+ Object.keys(LOCAL.records).forEach(function(k){var r=LOCAL.records[k];LOCAL.records[k]._echo=true;items.push({action:"record",data:{date:k,temps:r.temps||{},weather:r.weather||null,note:"",author:r.author||"관리자"}})});
+ LOCAL.issues.forEach(function(i){items.push({action:"issue",lid:i.id,data:{date:i.date||"",month:i.month,field:i.field,tags:i.tags||[],text:i.text,author:i.author||"관리자"}})});
+ Object.keys(LOCAL.notes).forEach(function(k){LOCAL._echoNotes=LOCAL._echoNotes||{};LOCAL._echoNotes[k]=1;items.push({action:"monthlyNote",data:{month:k,text:LOCAL.notes[k],author:"관리자"}})});
+ if(!items.length){toast("전송할 입력분이 없습니다.");return}
+ commit(items);toast(items.length+"건을 시트로 전송합니다.");
+}
+
+/* ============ events ============ */
+function bind(){
+ $("yearSelect").onchange=function(){selY=+this.value;selDate=null;renderAll()};
+ $("syncBtn").onclick=function(){sync(true)};
+ $("addRecord").onclick=function(){openForm(null)};
+ $("vCal").onclick=function(){setView("cal")};$("vTab").onclick=function(){setView("tab")};
+ $("monthTabs").onclick=function(e){var b=e.target.closest("[data-m]");if(!b)return;selM=+b.dataset.m;selDate=null;editingNote=false;renderAll()};
+ $("noteMonthTabs").onclick=function(e){var b=e.target.closest("[data-m]");if(!b)return;selM=+b.dataset.m;selDate=null;editingNote=false;renderAll()};
+ $("noteBody").onclick=function(e){
+  if(e.target.id==="editNote"){editingNote=true;var key=selY+"-"+pad(selM);$("noteBody").innerHTML='<textarea id="noteEd" maxlength="5000"></textarea><div class="form-actions"><button class="btn" id="noteCancel" type="button">취소</button><button class="btn primary" id="noteSave" type="button">저장</button></div>';$("noteEd").value=NOTES[key]||"";$("noteEd").focus()}
+  else if(e.target.id==="noteCancel"){editingNote=false;renderNote()}
+  else if(e.target.id==="noteSave"){var key2=selY+"-"+pad(selM),txt=$("noteEd").value.trim();editingNote=false;LOCAL.notes[key2]=txt;if(CFG.sheetUrl){LOCAL._echoNotes=LOCAL._echoNotes||{};LOCAL._echoNotes[key2]=1}commit([{action:"monthlyNote",data:{month:key2,text:txt,author:lsStr(LS.name)||"관리자"}}]);toast("월별 비고를 저장했습니다.")}
+ };
+ $("calGrid").onclick=function(e){var b=e.target.closest("[data-d]");if(!b)return;selDate=b.dataset.d;renderCalendar()};
+ document.addEventListener("click",function(e){var b=e.target.closest("[data-edit]");if(b)openForm(b.dataset.edit)});
+ $("cmpMonth").onchange=function(){cmp.month=+this.value;renderCompare()};
+ $("cmpYears").onchange=function(e){var y=e.target.getAttribute("data-cy");if(y){cmp.years[y]=e.target.checked;renderCompare()}};
+ $("tlGrid").onclick=function(e){var td=e.target.closest("td[data-y]");if(!td)return;var y=+td.dataset.y,m=+td.dataset.m;if(iss.y===y&&iss.m===m){iss.y="all";iss.m=0}else{iss.y=y;iss.m=m}iss.field=null;iss.col=null;renderIssues()};
+ $("dimTabs").onclick=function(e){var b=e.target.closest("[data-dim]");if(!b)return;iss.dim=b.dataset.dim;iss.field=null;iss.col=null;renderIssues()};
+ $("mx").onclick=function(e){var td=e.target.closest("td.c");if(!td)return;var f=td.dataset.f,c=td.dataset.c;if(iss.field===f&&iss.col===c){iss.field=null;iss.col=null}else{iss.field=f;iss.col=c}renderIssues()};
+ $("isYear").onchange=function(){iss.y=this.value==="all"?"all":+this.value;iss.field=null;iss.col=null;renderIssues()};
+ $("isMon").onchange=function(){iss.m=+this.value;iss.field=null;iss.col=null;renderIssues()};
+ $("isClear").onclick=function(){iss.y="all";iss.m=0;iss.field=null;iss.col=null;renderIssues()};
+ $("addIssueBtn").onclick=function(){var f=$("issueForm");f.classList.toggle("open");if(f.classList.contains("open")){$("isAuthor").value=lsStr(LS.name);if(!$("isDate").value)$("isDate").value=todayStr();f.scrollIntoView({behavior:"smooth",block:"center"})}};
+ $("isCancel").onclick=function(){$("issueForm").classList.remove("open")};
+ $("isSave").onclick=saveIssue;
+ $("isFields").onclick=function(e){var b=e.target.closest("[data-f]");if(!b)return;isField=isField===b.dataset.f?null:b.dataset.f;renderIssueForm()};
+ $("isTags").onclick=function(e){var b=e.target.closest("[data-t]");if(!b)return;var t=b.dataset.t,i=isTags.indexOf(t);if(i>=0)isTags.splice(i,1);else isTags.push(t);renderIssueForm()};
+ $("recWeather").onclick=function(e){var b=e.target.closest("[data-w]");if(!b)return;recWeather=recWeather===b.dataset.w?null:b.dataset.w;renderRecWeather()};
+ $("recordDate").onchange=function(){var d=this.value;if(validDate(d)&&R.has(d))openForm(d)};
+ $("cancelForm").onclick=function(){openForm(null)};
+ $("saveRecord").onclick=saveRecord;
+ $("exportCsv").onclick=exportCsv;$("exportJson").onclick=exportJson;
+ $("importFile").onchange=function(e){var f=e.target.files[0];if(f)importJson(f);e.target.value=""};
+ $("uploadLocal").onclick=uploadLocal;
+ $("clearLocal").onclick=function(){if(!confirm("이 브라우저에만 저장된 입력분을 모두 지울까요? (시트·data.json 데이터는 유지됩니다)"))return;LOCAL={records:{},issues:[],notes:{}};lsSet(LS.local,LOCAL);rebuild();renderAll();toast("비웠습니다.")};
+ var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){renderTrend();renderCompare()},150)});
+ document.addEventListener("visibilitychange",function(){if(!document.hidden&&CFG.sheetUrl)sync(false)});
+ window.addEventListener("online",function(){if(CFG.sheetUrl)sync(false)});
+}
+
+/* ============ init ============ */
+function fillSelectors(){
+ $("yearSelect").innerHTML=YEARS.map(function(y){return '<option value="'+y+'">'+y+"년</option>"}).join("");$("yearSelect").value=String(selY);
+ $("cmpMonth").innerHTML='<option value="0">연간 전체</option>'+Array.from({length:12},function(_,i){return '<option value="'+(i+1)+'">'+(i+1)+"월</option>"}).join("");$("cmpMonth").value=String(cmp.month);
+}
+function init(){
+ bind();renderRecWeather();renderIssueForm();
+ var q="";try{q=new URLSearchParams(location.search).get("sheet")||""}catch(e){}
+ if(/^https:\/\/script\.google(?:usercontent)?\.com\//.test(q))lsPut(LS.sheet,q);
+ fetch("./data.json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(d){
+  BASE={records:d.records||[],issues:d.issues||[],monthlyNotes:d.monthlyNotes||{},annualSummaries:d.annualSummaries||{}};
+  if(d.timeSlots)META.slots=d.timeSlots;
+  if(d.config){CFG.pollSeconds=Math.max(15,+d.config.pollSeconds||60);if(d.config.sheetUrl&&/^https:\/\//.test(d.config.sheetUrl))CFG.sheetUrl=d.config.sheetUrl}
+ }).catch(function(){toast("data.json을 불러오지 못했습니다. GitHub Pages 등 웹 서버에서 열어 주세요.")}).then(function(){
+  var ls=lsStr(LS.sheet);if(!CFG.sheetUrl&&/^https:\/\//.test(ls))CFG.sheetUrl=ls;
+  rebuild();
+  var ly=0,lm=0;RECS.forEach(function(r){if(Object.keys(r.temps).length){ly=+r.date.slice(0,4);lm=+r.date.slice(5,7)}});
+  var now=new Date();if(ly){selY=ly;selM=lm}else{selY=now.getFullYear();selM=now.getMonth()+1}
+  cmp.month=selM;YEARS.forEach(function(y){cmp.years[y]=true});
+  fillSelectors();chipUpdate();setView(lsGet(LS.view,"cal")==="tab"?"tab":"cal");renderAll();
+  if(CFG.sheetUrl){syncState="init";chipUpdate();sync(false);setInterval(function(){if(!document.hidden)sync(false)},CFG.pollSeconds*1000)}
+ });
+}
+init();
+})();
+</script>
+</body>
+</html>
