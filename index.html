@@ -120,6 +120,28 @@ table.t tr:hover td{background:#f8fbff}
 footer{text-align:center;color:#93a0b1;font-size:11px;padding:30px 14px}
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.two,.two.eq{grid-template-columns:1fr}.form-grid{grid-template-columns:repeat(2,1fr)}.push{margin-left:0}}
 @media(max-width:560px){.wrap{padding:12px}.grid{gap:8px}.card{padding:13px}.metric{font-size:22px}.cal{gap:3px}.cell{min-height:66px;padding:3px 1px}.cell .cr{display:none}.cell .ct{font-size:12px}.cell .wic{height:20px}.cell .wic svg{width:18px;height:18px}.cell .mk{display:none}.iss{flex-direction:column;gap:2px}.iss .when{width:auto}}
+/* admin lock */
+body:not(.admin) .admin-only{display:none !important}
+body.admin .public-only{display:none !important}
+body:not(.admin) .two.public-full{grid-template-columns:1fr}
+.topline-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-btn{border:1px solid #ffffff66;background:#ffffff1a;color:#fff;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.admin-btn:hover{background:#ffffff2e}
+.admin-badge{font-size:11px;border:1px solid #ffffff55;border-radius:20px;padding:6px 10px;background:#ffffff14;color:#fff;white-space:nowrap}
+body.admin .admin-badge{background:#4be3a6;color:#083b2a;border-color:#4be3a6;font-weight:800}
+.public-notice{max-width:1200px;margin:0 auto;padding:0 18px}
+.public-notice .in{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 15px;font-size:12px;color:var(--muted);box-shadow:var(--shadow)}
+.modal-backdrop{position:fixed;inset:0;z-index:80;background:rgba(10,25,45,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal-backdrop[hidden]{display:none}
+.modal{background:#fff;border-radius:16px;max-width:400px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(10,25,45,.35);border:1px solid var(--line)}
+.modal h3{margin:0;font-size:17px}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.modal-x{border:0;background:transparent;font-size:16px;cursor:pointer;color:var(--muted);padding:4px 6px;border-radius:6px}
+.modal-x:hover{background:#eef3f8}
+.modal input[type=password]{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 11px;font:inherit;color:var(--ink);background:#fff;margin-top:6px}
+.admin-err{color:#c0392b;font-size:12px;font-weight:700;margin-top:8px}
+.admin-err[hidden]{display:none}
+@media(max-width:560px){.public-notice{padding:0 12px}}
 </style>
 </head>
 <body>
@@ -138,26 +160,27 @@ footer{text-align:center;color:#93a0b1;font-size:11px;padding:30px 14px}
 </svg>
 
 <header>
- <div class="topline"><div class="brand">BNCP CAMP · FACILITY MANAGEMENT</div><div class="status" id="syncChip"><i></i><span>데이터 불러오는 중…</span></div></div>
+ <div class="topline"><div class="brand">BNCP CAMP · FACILITY MANAGEMENT</div><div class="topline-right"><span class="admin-badge" id="adminBadge">일반 공개</span><div class="status" id="syncChip"><i></i><span>데이터 불러오는 중…</span></div><button class="admin-btn" id="adminToggle" type="button">🔒 관리자 로그인</button></div></div>
  <h1>Weather Monitoring</h1><div class="sub">대기온도·날씨 기록 및 설비 이슈 통합 관리</div>
 </header>
-<nav class="nav" aria-label="섹션 이동"><a href="#overview">개요</a><a href="#calendar">일별 달력</a><a href="#compare">연·월 비교</a><a href="#issues">기상 vs 설비 이슈</a><a href="#data">입력·데이터</a><a href="./tcn-input.html">TCN 입력 페이지 ↗</a></nav>
+<nav class="nav" aria-label="섹션 이동"><a href="#overview">개요</a><a href="#calendar">일별 달력</a><a class="admin-only" href="#compare">연·월 비교</a><a class="admin-only" href="#issues">기상 vs 설비 이슈</a><a class="admin-only" href="#data">입력·데이터</a><a href="./tcn-input.html">TCN 입력 페이지 ↗</a></nav>
 
 <main class="wrap">
  <div class="toolbar">
   <select id="yearSelect" aria-label="연도 선택"></select>
   <button id="syncBtn" type="button">↻ 시트 동기화</button>
   <a class="btn" href="./tcn-input.html" style="text-decoration:none;color:inherit">📱 TCN 입력 페이지</a>
-  <button class="primary push" id="addRecord" type="button">＋ 일일 기록 등록</button>
+  <button class="primary push admin-only" id="addRecord" type="button">＋ 일일 기록 등록</button>
+  <button class="btn push public-only" id="adminLoginToolbar" type="button">🔒 관리자 로그인</button>
  </div>
 
  <section id="overview" class="section" style="margin-top:0">
   <section class="grid" id="metrics"></section>
   <div class="card wx-strip" id="wxStrip"></div>
   <div class="section-head" style="margin-top:22px"><h2>월별 기온 추이</h2><span class="hint">시간대별 월 평균 · ℃ (구간 중간값)</span></div>
-  <div class="two">
+  <div class="two public-full">
    <div class="card"><div class="chart" id="trendChart"></div><div class="legend" id="trendLegend"></div></div>
-   <div class="card"><div class="section-head"><h3 style="margin:0">월별 기상 이슈 / 비고</h3><span class="hint" id="noteMonthLabel"></span></div><div class="tabs" id="noteMonthTabs"></div><div style="margin-top:10px" id="noteBody"></div></div>
+   <div class="card admin-only"><div class="section-head"><h3 style="margin:0">월별 기상 이슈 / 비고</h3><span class="hint" id="noteMonthLabel"></span></div><div class="tabs" id="noteMonthTabs"></div><div style="margin-top:10px" id="noteBody"></div></div>
   </div>
  </section>
 
@@ -171,7 +194,7 @@ footer{text-align:center;color:#93a0b1;font-size:11px;padding:30px 14px}
   <div class="card" style="padding:0;display:none" id="tableWrap"><div class="table-wrap" style="max-height:560px"><table class="t" style="min-width:760px"><thead id="dtHead"></thead><tbody id="dailyRows"></tbody></table></div></div>
  </section>
 
- <section id="compare" class="section">
+ <section id="compare" class="section admin-only">
   <div class="section-head"><h2>연도별 · 월별 비교</h2><span class="hint">같은 달을 2023~2026년 나란히 비교</span></div>
   <div class="card" style="margin-bottom:14px">
    <div class="ctrl"><label class="hint" for="cmpMonth" style="font-size:12px;font-weight:700">비교 월</label><select id="cmpMonth"></select><span id="cmpYears" class="ctrl" style="margin:0"></span></div>
@@ -187,7 +210,7 @@ footer{text-align:center;color:#93a0b1;font-size:11px;padding:30px 14px}
   <div class="legend" id="cmpLegend" style="margin-top:8px"></div>
  </section>
 
- <section id="issues" class="section">
+ <section id="issues" class="section admin-only">
   <div class="section-head"><h2>월별 기상 vs 설비 이슈</h2><button class="btn primary" id="addIssueBtn" type="button">＋ 설비 이슈 기록</button></div>
   <div class="card collapse" id="issueForm">
    <h3>설비 이슈 기록</h3>
@@ -224,7 +247,7 @@ footer{text-align:center;color:#93a0b1;font-size:11px;padding:30px 14px}
   </div>
  </section>
 
- <section id="data" class="section">
+ <section id="data" class="section admin-only">
   <div class="section-head"><h2>일일 기록 등록 · 데이터 관리</h2></div>
   <div class="card" id="recordForm">
    <h3 id="formTitle">일일 기록 등록</h3>
@@ -258,7 +281,22 @@ footer{text-align:center;color:#93a0b1;font-size:11px;padding:30px 14px}
   </div>
  </section>
 </main>
+<div class="public-notice public-only" id="publicNotice">
+ <div class="in"><span>연·월 비교 · 설비 이슈 · 기록 등록·데이터 관리는 관리자 로그인 후 이용할 수 있습니다.</span><button class="btn" id="adminLoginNotice" type="button">🔒 관리자 로그인</button></div>
+</div>
 <footer>BNCP CAMP WEATHER MONITORING · data.json + Google Sheets(선택) · 시트 미연결 시 이 브라우저(localStorage)에 저장됩니다.</footer>
+<div class="modal-backdrop" id="adminModal" hidden>
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+  <div class="modal-head"><h3 id="adminModalTitle">🔒 관리자 로그인</h3><button class="modal-x" id="adminModalClose" type="button" aria-label="닫기">✕</button></div>
+  <p class="hint" style="margin:0">관리자 모드에서 연·월 비교, 설비 이슈, 일일 기록 등록·데이터 관리를 사용할 수 있습니다.</p>
+  <form id="adminLoginForm" autocomplete="off">
+   <label class="field" for="adminPass" style="margin-top:12px">관리자 비밀번호</label>
+   <input type="password" id="adminPass" name="bncp-admin-pass" autocomplete="current-password" placeholder="비밀번호 입력" maxlength="200">
+   <div class="admin-err" id="adminErr" role="alert" hidden></div>
+   <div class="form-actions"><button class="btn" id="adminCancel" type="button">취소</button><button class="btn primary" id="adminSubmit" type="submit">로그인</button></div>
+  </form>
+ </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -302,6 +340,106 @@ function parseTemp(raw){
  var a=parseFloat(m[1]), b=m[2]===undefined?a:parseFloat(m[2]), lo=Math.min(a,b), hi=Math.max(a,b);
  if(lo<-30||hi>80) return {bad:true};
  return {v:[lo,hi]};
+}
+
+/* ============ admin lock ============ */
+/* 관리자 비밀번호는 평문 저장 없이 SHA-256 해시로만 비교합니다 (기본 비밀번호는 전달된 값 사용).
+   비밀번호를 바꾸려면 새 비밀번호의 SHA-256 해시를 구해 ADMIN_PASS_HASH 값만 교체하세요.
+   해시 구하는 법 (브라우저 콘솔):
+     crypto.subtle.digest('SHA-256', new TextEncoder().encode('새비번')).then(b=>console.log([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')))
+   또는 (PC) python3 -c "import hashlib;print(hashlib.sha256(b'새비번').hexdigest())" */
+var ADMIN_PASS_HASH="7c017f68508d8650fc168a8abef939e7ec107a0c3f41c053d90bf653bdba1dcf";
+var ADMIN_SESSION_KEY="bncp.weather.admin.v1";
+var ADMIN=false;
+try{ADMIN=sessionStorage.getItem(ADMIN_SESSION_KEY)==="1"}catch(e){}
+var SHA256_K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function sha256Bytes(bytes){
+ var l=Math.ceil((bytes.length+9)/64)*64, m=new Uint8Array(l), bitLen=bytes.length*8;
+ m.set(bytes); m[bytes.length]=0x80;
+ var hi=Math.floor(bitLen/4294967296), lo=bitLen>>>0;
+ m[l-8]=(hi>>>24)&255;m[l-7]=(hi>>>16)&255;m[l-6]=(hi>>>8)&255;m[l-5]=hi&255;
+ m[l-4]=(lo>>>24)&255;m[l-3]=(lo>>>16)&255;m[l-2]=(lo>>>8)&255;m[l-1]=lo&255;
+ var h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19,w=new Array(64);
+ for(var off=0;off<l;off+=64){
+  var i;
+  for(i=0;i<16;i++)w[i]=((m[off+i*4]<<24)|(m[off+i*4+1]<<16)|(m[off+i*4+2]<<8)|m[off+i*4+3])|0;
+  for(i=16;i<64;i++){
+   var x=w[i-15],y=w[i-2];
+   var s0=((x>>>7)|(x<<25))^((x>>>18)|(x<<14))^(x>>>3);
+   var s1=((y>>>17)|(y<<15))^((y>>>19)|(y<<13))^(y>>>10);
+   w[i]=(w[i-16]+s0+w[i-7]+s1)|0;
+  }
+  var a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+  for(i=0;i<64;i++){
+   var S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));
+   var ch=(e&f)^((~e)&g);
+   var t1=(h+S1+ch+SHA256_K[i]+w[i])|0;
+   var S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));
+   var maj=(a&b)^(a&c)^(b&c);
+   var t2=(S0+maj)|0;
+   h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+  }
+  h0=(h0+a)|0;h1=(h1+b)|0;h2=(h2+c)|0;h3=(h3+d)|0;h4=(h4+e)|0;h5=(h5+f)|0;h6=(h6+g)|0;h7=(h7+h)|0;
+ }
+ return [h0,h1,h2,h3,h4,h5,h6,h7].map(function(v){return ("00000000"+(v>>>0).toString(16)).slice(-8)}).join("");
+}
+function sha256Hex(str){
+ var enc=(typeof TextEncoder!=="undefined")?new TextEncoder().encode(str):(function(){var s=unescape(encodeURIComponent(str)),a=[];for(var i=0;i<s.length;i++)a.push(s.charCodeAt(i));return new Uint8Array(a)})();
+ if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
+  try{return crypto.subtle.digest("SHA-256",enc).then(function(buf){return Array.from(new Uint8Array(buf)).map(function(b){return ("0"+b.toString(16)).slice(-2)}).join("")}).catch(function(){return sha256Bytes(enc)})}catch(e){}
+ }
+ return Promise.resolve(sha256Bytes(enc));
+}
+function openLoginModal(){
+ var m=$("adminModal"); if(!m)return;
+ $("adminPass").value="";
+ $("adminErr").hidden=true; $("adminErr").textContent="";
+ m.hidden=false;
+ setTimeout(function(){try{$("adminPass").focus()}catch(e){}},30);
+}
+function closeLoginModal(){var m=$("adminModal");if(m)m.hidden=true}
+function tryLogin(pw){
+ var err=$("adminErr");
+ if(!pw){err.textContent="비밀번호를 입력해 주세요.";err.hidden=false;$("adminPass").focus();return}
+ err.hidden=true; err.textContent="";
+ $("adminSubmit").disabled=true;
+ sha256Hex(pw).then(function(h){
+  $("adminSubmit").disabled=false;
+  if(h===ADMIN_PASS_HASH){
+   try{sessionStorage.setItem(ADMIN_SESSION_KEY,"1")}catch(e){}
+   ADMIN=true;
+   $("adminPass").value="";
+   closeLoginModal();
+   applyAdminState(true);
+   toast("관리자 모드로 전환했습니다.");
+  }else{
+   err.textContent="비밀번호가 올바르지 않습니다. 다시 입력해 주세요.";
+   err.hidden=false;
+   $("adminPass").value="";
+   $("adminPass").focus();
+  }
+ }).catch(function(){
+  $("adminSubmit").disabled=false;
+  err.textContent="비밀번호를 확인하지 못했습니다. 다시 시도해 주세요.";
+  err.hidden=false;
+ });
+}
+function logoutAdmin(){
+ try{sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch(e){}
+ ADMIN=false;
+ closeLoginModal();
+ editingNote=false;
+ var f=$("issueForm"); if(f)f.classList.remove("open");
+ $("adminPass").value="";
+ $("adminErr").hidden=true; $("adminErr").textContent="";
+ applyAdminState(true);
+ toast("로그아웃했습니다. 일반 공개 화면으로 전환했습니다.");
+}
+function applyAdminState(rerender){
+ document.body.classList.toggle("admin",ADMIN);
+ var btn=$("adminToggle"); if(btn)btn.textContent=ADMIN?"🔓 관리자 모드 · 로그아웃":"🔒 관리자 로그인";
+ var badge=$("adminBadge"); if(badge)badge.textContent=ADMIN?"관리자 모드":"일반 공개";
+ if(rerender)renderAll();
 }
 
 /* ============ state ============ */
@@ -444,13 +582,13 @@ function renderDetail(){
  }
  var di=ISS.filter(function(i){return i.date===selDate});
  if(di.length)h+="<h3 style=\"margin-top:12px\">이 날의 설비 이슈</h3>"+di.map(function(i){return '<div class="iss"><div class="tx">'+chipF(i.field)+tagsHtml(i.tags)+"<br>"+esc(i.text)+"</div></div>"}).join("");
- h+='<div style="margin-top:10px"><button class="btn" data-edit="'+selDate+'" type="button">이 날짜 기록 수정</button></div>';
+ if(ADMIN)h+='<div style="margin-top:10px"><button class="btn" data-edit="'+selDate+'" type="button">이 날짜 기록 수정</button></div>';
  el.innerHTML=h;
 }
 function renderTable(){
  var list=listOf(selY,selM);
- $("dtHead").innerHTML="<tr><th>날짜</th><th>날씨</th>"+[1,2,3,4,5].map(function(k){return "<th>"+k+"번 "+META.slots[k]+"</th>"}).join("")+"<th>메모</th><th>관리</th></tr>";
- $("dailyRows").innerHTML=list.map(function(r){var seq=r.weather?(r.weatherSeq||[r.weather]):[];return "<tr><td>"+r.date+"</td><td>"+seq.map(function(w){return wi(w,22)}).join("")+"</td>"+[1,2,3,4,5].map(function(k){var v=r.temps[k];return '<td class="'+(v?"temp":"missing")+'">'+(v?(v[0]===v[1]?v[0]:v[0]+"~"+v[1])+"℃":"—")+"</td>"}).join("")+"<td>"+(r.note?"●":"—")+'</td><td><button class="edit" data-edit="'+r.date+'" type="button">수정</button></td></tr>'}).join("")||'<tr><td colspan="9" style="padding:28px;color:#8492a6">해당 월의 데이터가 없습니다.</td></tr>';
+ $("dtHead").innerHTML="<tr><th>날짜</th><th>날씨</th>"+[1,2,3,4,5].map(function(k){return "<th>"+k+"번 "+META.slots[k]+"</th>"}).join("")+"<th>메모</th>"+(ADMIN?"<th>관리</th>":"")+"</tr>";
+ $("dailyRows").innerHTML=list.map(function(r){var seq=r.weather?(r.weatherSeq||[r.weather]):[];return "<tr><td>"+r.date+"</td><td>"+seq.map(function(w){return wi(w,22)}).join("")+"</td>"+[1,2,3,4,5].map(function(k){var v=r.temps[k];return '<td class="'+(v?"temp":"missing")+'">'+(v?(v[0]===v[1]?v[0]:v[0]+"~"+v[1])+"℃":"—")+"</td>"}).join("")+"<td>"+(r.note?"●":"—")+'</td>'+(ADMIN?'<td><button class="edit" data-edit="'+r.date+'" type="button">수정</button></td>':"")+'</tr>'}).join("")||'<tr><td colspan="'+(ADMIN?9:8)+'" style="padding:28px;color:#8492a6">해당 월의 데이터가 없습니다.</td></tr>';
 }
 function setView(v){view=v;$("vCal").classList.toggle("active",v==="cal");$("vTab").classList.toggle("active",v==="tab");$("calWrap").style.display=v==="cal"?"":"none";$("tableWrap").style.display=v==="tab"?"":"none";if(v==="tab")renderTable()}
 
@@ -600,6 +738,7 @@ function renderRecWeather(){
  $("recWeather").innerHTML=WK.map(function(w){return '<button type="button" data-w="'+w+'" aria-pressed="'+(recWeather===w)+'">'+wi(w,26)+WX[w].ko+"</button>"}).join("");
 }
 function openForm(date){
+ if(!ADMIN){toast("일일 기록 등록·수정은 관리자 로그인 후 이용할 수 있습니다.");return}
  var r=date?R.get(date):null;
  $("formTitle").textContent=r?"일일 기록 수정 · "+date:"일일 기록 등록";
  $("recordDate").value=date||todayStr();
@@ -609,6 +748,7 @@ function openForm(date){
  $("recordForm").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function saveRecord(){
+ if(!ADMIN)return;
  var date=$("recordDate").value;if(!validDate(date)){toast("날짜를 입력해 주세요.");return}
  var temps={},bad=false;
  for(var k=1;k<=5;k++){var el=$("t"+k);el.style.borderColor="";var p=parseTemp(el.value);if(p.bad){bad=true;el.style.borderColor="#e46d48"}else if(p.v)temps[k]=p.v}
@@ -638,6 +778,7 @@ function renderIssueForm(){
  $("isTags").innerHTML=TAGS.map(function(t){return '<button type="button" data-t="'+esc(t)+'" aria-pressed="'+(isTags.indexOf(t)>=0)+'">'+esc(t)+"</button>"}).join("");
 }
 function saveIssue(){
+ if(!ADMIN)return;
  var date=$("isDate").value,month=$("isMonth").value,text=$("isText").value.trim(),author=$("isAuthor").value.trim();
  if(!isField){toast("설비 분야를 선택해 주세요.");return}
  if(!text){toast("내용을 입력해 주세요.");return}
@@ -689,6 +830,7 @@ function bind(){
  $("monthTabs").onclick=function(e){var b=e.target.closest("[data-m]");if(!b)return;selM=+b.dataset.m;selDate=null;editingNote=false;renderAll()};
  $("noteMonthTabs").onclick=function(e){var b=e.target.closest("[data-m]");if(!b)return;selM=+b.dataset.m;selDate=null;editingNote=false;renderAll()};
  $("noteBody").onclick=function(e){
+  if(!ADMIN)return;
   if(e.target.id==="editNote"){editingNote=true;var key=selY+"-"+pad(selM);$("noteBody").innerHTML='<textarea id="noteEd" maxlength="5000"></textarea><div class="form-actions"><button class="btn" id="noteCancel" type="button">취소</button><button class="btn primary" id="noteSave" type="button">저장</button></div>';$("noteEd").value=NOTES[key]||"";$("noteEd").focus()}
   else if(e.target.id==="noteCancel"){editingNote=false;renderNote()}
   else if(e.target.id==="noteSave"){var key2=selY+"-"+pad(selM),txt=$("noteEd").value.trim();editingNote=false;LOCAL.notes[key2]=txt;if(CFG.sheetUrl){LOCAL._echoNotes=LOCAL._echoNotes||{};LOCAL._echoNotes[key2]=1}commit([{action:"monthlyNote",data:{month:key2,text:txt,author:lsStr(LS.name)||"관리자"}}]);toast("월별 비고를 저장했습니다.")}
@@ -715,7 +857,15 @@ function bind(){
  $("exportCsv").onclick=exportCsv;$("exportJson").onclick=exportJson;
  $("importFile").onchange=function(e){var f=e.target.files[0];if(f)importJson(f);e.target.value=""};
  $("uploadLocal").onclick=uploadLocal;
- $("clearLocal").onclick=function(){if(!confirm("이 브라우저에만 저장된 입력분을 모두 지울까요? (시트·data.json 데이터는 유지됩니다)"))return;LOCAL={records:{},issues:[],notes:{}};lsSet(LS.local,LOCAL);rebuild();renderAll();toast("비웠습니다.")};
+ $("clearLocal").onclick=function(){if(!ADMIN)return;if(!confirm("이 브라우저에만 저장된 입력분을 모두 지울까요? (시트·data.json 데이터는 유지됩니다)"))return;LOCAL={records:{},issues:[],notes:{}};lsSet(LS.local,LOCAL);rebuild();renderAll();toast("비웠습니다.")};
+ $("adminToggle").onclick=function(){if(ADMIN)logoutAdmin();else openLoginModal()};
+ $("adminLoginToolbar").onclick=openLoginModal;
+ $("adminLoginNotice").onclick=openLoginModal;
+ $("adminModalClose").onclick=closeLoginModal;
+ $("adminCancel").onclick=closeLoginModal;
+ $("adminModal").addEventListener("click",function(e){if(e.target===this)closeLoginModal()});
+ $("adminLoginForm").addEventListener("submit",function(e){e.preventDefault();tryLogin($("adminPass").value)});
+ document.addEventListener("keydown",function(e){if((e.key==="Escape"||e.key==="Esc")&&!$("adminModal").hidden)closeLoginModal()});
  var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){renderTrend();renderCompare()},150)});
  document.addEventListener("visibilitychange",function(){if(!document.hidden&&CFG.sheetUrl)sync(false)});
  window.addEventListener("online",function(){if(CFG.sheetUrl)sync(false)});
@@ -727,7 +877,7 @@ function fillSelectors(){
  $("cmpMonth").innerHTML='<option value="0">연간 전체</option>'+Array.from({length:12},function(_,i){return '<option value="'+(i+1)+'">'+(i+1)+"월</option>"}).join("");$("cmpMonth").value=String(cmp.month);
 }
 function init(){
- bind();renderRecWeather();renderIssueForm();
+ bind();applyAdminState(false);renderRecWeather();renderIssueForm();
  var q="";try{q=new URLSearchParams(location.search).get("sheet")||""}catch(e){}
  if(/^https:\/\/script\.google(?:usercontent)?\.com\//.test(q))lsPut(LS.sheet,q);
  fetch("./data.json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(d){
