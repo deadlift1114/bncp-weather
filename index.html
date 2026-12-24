@@ -350,7 +350,7 @@ function parseTemp(raw){
    해시 구하는 법 (브라우저 콘솔):
      crypto.subtle.digest('SHA-256', new TextEncoder().encode('새비번')).then(b=>console.log([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')))
    또는 (PC) python3 -c "import hashlib;print(hashlib.sha256(b'새비번').hexdigest())" */
-var ADMIN_PASS_HASH="7c017f68508d8650fc168a8abef939e7ec107a0c3f41c053d90bf653bdba1dcf";
+var ADMIN_PASS_HASH="0ead2060b65992dca4769af601a1b3a35ef38cfad2c2c465bb160ea764157c5d";
 var ADMIN_SESSION_KEY="bncp.weather.admin.v1";
 var ADMIN=false;
 try{ADMIN=sessionStorage.getItem(ADMIN_SESSION_KEY)==="1"}catch(e){}
