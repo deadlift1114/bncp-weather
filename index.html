@@ -198,7 +198,7 @@ body.admin .admin-badge{background:#4be3a6;color:#083b2a;border-color:#4be3a6;fo
  </section>
 
  <section id="compare" class="section admin-only">
-  <div class="section-head"><h2>연도별 · 월별 비교</h2><span class="hint">같은 달을 2023~2026년 나란히 비교</span></div>
+  <div class="section-head"><h2>연도별 · 월별 비교</h2><span class="hint" id="cmpHint">같은 달을 연도별로 나란히 비교</span></div>
   <div class="card" style="margin-bottom:14px">
    <div class="ctrl"><label class="hint" for="cmpMonth" style="font-size:12px;font-weight:700">비교 월</label><select id="cmpMonth"></select><span id="cmpYears" class="ctrl" style="margin:0"></span></div>
    <div class="table-wrap"><table class="t" id="cmpTable" style="min-width:900px"></table></div>
@@ -311,7 +311,9 @@ var WX={clear:{ko:"맑음",c:"#f2a900",i:"i-clear"},cloudy:{ko:"흐림",c:"#7d8d
 var WK=["clear","cloudy","partly_cloudy","rain"];
 var WPRI={rain:3,cloudy:2,partly_cloudy:1,clear:0};
 var SLOT_COLORS=["#1769aa","#28a6c8","#e46d48","#7b75c9","#19876a"];
-var YEAR_COLORS={2023:"#7f8fa6",2024:"#2a9d8f",2025:"#e9a23b",2026:"#6a4fbf"};
+var YEAR_PALETTE=["#7f8fa6","#2a9d8f","#e9a23b","#6a4fbf","#c2410c","#0b7a8a","#a21caf","#4d7c0f","#b45309","#1d4ed8","#be185d","#047857"];
+var YEAR_COLORS={2023:YEAR_PALETTE[0],2024:YEAR_PALETTE[1],2025:YEAR_PALETTE[2],2026:YEAR_PALETTE[3],2027:YEAR_PALETTE[4],2028:YEAR_PALETTE[5],2029:YEAR_PALETTE[6],2030:YEAR_PALETTE[7]};
+function yearColor(y){y=+y;if(YEAR_COLORS[y])return YEAR_COLORS[y];if(!isFinite(y))return "#888";var i=((y-2023)%YEAR_PALETTE.length+YEAR_PALETTE.length)%YEAR_PALETTE.length;return YEAR_PALETTE[i]}
 var FIELD_COLORS={"보일러/에어컨":"#d9822b","배관/펌프":"#2a7fc1","전기/전력":"#b8860b","취수/정수":"#1f9d9a","건축/영선":"#8a6f4e","기타":"#7b84a0"};
 var TAG_COLORS={"고온":"#e0553a","저온/한파":"#4a78c9","강우/누수":"#159a9c","강풍/모래":"#b08a3e"};
 var FIELDS=Object.keys(FIELD_COLORS), TAGS=Object.keys(TAG_COLORS);
@@ -451,8 +453,10 @@ var BASE={records:[],issues:[],monthlyNotes:{},annualSummaries:{}};
 var SHEET=lsGet(LS.cache,{records:[],issues:[],monthlyNotes:{}});
 var LOCAL=lsGet(LS.local,{records:{},issues:[],notes:{}}); LOCAL.records=LOCAL.records||{};LOCAL.issues=LOCAL.issues||[];LOCAL.notes=LOCAL.notes||{};
 var R=new Map(), RECS=[], ISS=[], MEMO_ISS=[], ALL_ISS=[], NOTES={}, BYYM={}, MSC={}, ISS_DATE={};
-var YEARS=[2023,2024,2025,2026];
-var selY=2026, selM=12, selDate=null, view="cal", editingNote=false, recWeather=null, lastSync=null, syncState="init";
+var YEAR_MIN=2023, YEAR_LOOKAHEAD=3, YEAR_FLOOR=2030;
+function buildYears(){var ny=(new Date()).getFullYear(),end=Math.max(ny+YEAR_LOOKAHEAD,YEAR_FLOOR),a=[];for(var y=YEAR_MIN;y<=end;y++)a.push(y);return a}
+var YEARS=buildYears();
+var selY=(new Date()).getFullYear(), selM=(new Date()).getMonth()+1, selDate=null, view="cal", editingNote=false, recWeather=null, lastSync=null, syncState="init";
 var cmp={month:12,years:{}}, iss={y:"all",m:0,dim:"tag",field:null,col:null}, isTags=[], isField=null;
 
 /* ============ merge ============ */
@@ -554,7 +558,7 @@ function rebuild(){
  R=m; RECS=Array.from(m.values()).sort(function(a,b){return a.date<b.date?-1:1});
  BYYM={};MSC={};
  RECS.forEach(function(r){var y=r.date.slice(0,4),k=y+"-"+r.date.slice(5,7);(BYYM[y]=BYYM[y]||[]).push(r);(BYYM[k]=BYYM[k]||[]).push(r)});
- var ys=new Set(YEARS);RECS.forEach(function(r){ys.add(+r.date.slice(0,4))});YEARS=Array.from(ys).sort();
+ var ys=new Set(YEARS);RECS.forEach(function(r){ys.add(+r.date.slice(0,4))});
  var seen={},arr=[];
  [].concat(BASE.issues||[],SHEET.issues||[],LOCAL.issues||[]).forEach(function(i){
   if(!i||!i.text||!i.id||seen[i.id])return; var month=i.month||(validDate(i.date)?i.date.slice(0,7):""); if(!/^\d{4}-\d{2}$/.test(month))return;
@@ -567,6 +571,9 @@ function rebuild(){
  ALL_ISS.sort(function(a,b){var ka=a.date||a.month+"-00",kb=b.date||b.month+"-00";if(ka!==kb)return ka<kb?-1:1;if(!!a.memo!==!!b.memo)return a.memo?1:-1;return (a._ord||0)-(b._ord||0)});
  ISS_DATE={};ALL_ISS.forEach(function(i){if(i.date)ISS_DATE[i.date]=(ISS_DATE[i.date]||0)+1});
  NOTES=Object.assign({},BASE.monthlyNotes||{},SHEET.monthlyNotes||{},LOCAL.notes||{});
+ Object.keys(NOTES).forEach(function(k){if(/^\d{4}-\d{2}$/.test(k))ys.add(+k.slice(0,4))});
+ ALL_ISS.forEach(function(i){if(i.month)ys.add(+i.month.slice(0,4))});
+ YEARS=Array.from(ys).filter(function(y){return isFinite(y)&&y>=1900&&y<=2200}).sort(function(a,b){return a-b});
 }
 
 /* ============ stats ============ */
@@ -656,6 +663,7 @@ function renderDetail(){
  if(!selDate||selDate.slice(0,7)!==selY+"-"+pad(selM)){
   var st=MS(selY,selM);
   el.innerHTML="<h3>"+selY+"년 "+selM+"월 요약</h3>"+'<div class="pill">평균 '+fmt(st.avg)+'</div><div class="pill">최고 '+fmt(st.max)+'</div><div class="pill">최저 '+fmt(st.min)+"</div><div style=\"margin-top:8px\">"+WK.map(function(w){return '<span class="pill">'+wi(w,16)+" "+WX[w].ko+" "+st.w[w]+"일</span>"}).join("")+'</div><p class="hint" style="margin-top:14px">달력에서 날짜를 누르면 5개 시간대 온도·날씨·메모·설비 이슈를 볼 수 있습니다.</p>';
+  if(!listOf(selY).length)el.innerHTML+='<div class="note-box" style="min-height:0;margin-top:12px"><b>'+selY+'년 기록이 아직 없습니다.</b>\n📱 <a href="./tcn-input.html" style="color:#1769aa;font-weight:700">TCN 입력 페이지</a> 또는 관리자 [일일 기록 등록]에서 날씨·기온을 입력하면 이 달력에 바로 표시됩니다.</div>';
   return;
  }
  var r=R.get(selDate),dt=new Date(selDate+"T00:00:00"),h="<h3>"+selDate+" ("+DOW[dt.getDay()]+")"+(r&&r.weather?" "+(r.weatherSeq||[r.weather]).map(function(w){return wi(w,34)}).join('<span class="hint">→</span>'):"")+"</h3>";
@@ -683,7 +691,8 @@ function setView(v){view=v;$("vCal").classList.toggle("active",v==="cal");$("vTa
 /* ============ render: compare ============ */
 function renderCompare(){
  var m=cmp.month,ys=YEARS.filter(function(y){return cmp.years[y]!==false});
- $("cmpYears").innerHTML=YEARS.map(function(y){return '<label class="yr"><input type="checkbox" data-cy="'+y+'" '+(cmp.years[y]!==false?"checked":"")+'><i class="dot" style="background:'+(YEAR_COLORS[y]||"#888")+';margin:0"></i>'+y+"</label>"}).join("");
+ var ch=$("cmpHint");if(ch)ch.textContent="같은 달을 "+YEARS[0]+"~"+YEARS[YEARS.length-1]+"년 나란히 비교";
+ $("cmpYears").innerHTML=YEARS.map(function(y){return '<label class="yr"><input type="checkbox" data-cy="'+y+'" '+(cmp.years[y]!==false?"checked":"")+'><i class="dot" style="background:'+yearColor(y)+';margin:0"></i>'+y+"</label>"}).join("");
  var label=m?m+"월":"연간 전체",rows=ys.map(function(y){return {y:y,s:stats(listOf(y,m))}});
  var hd="<thead><tr><th>연도 / "+label+"</th><th>기록 일수</th><th>평균</th><th>최고</th><th>최저</th><th>전년 대비 평균</th>"+[1,2,3,4,5].map(function(k){return "<th>"+k+"번<br>"+META.slots[k]+"</th>"}).join("")+WK.map(function(w){return "<th>"+wi(w,20)+"<br>"+WX[w].ko+"</th>"}).join("")+"</tr></thead>";
  function best(get){var v=rows.map(function(r){return get(r.s)}).filter(function(x){return x!=null});return v.length?Math.max.apply(null,v):null}
@@ -691,15 +700,15 @@ function renderCompare(){
  var body="<tbody>"+rows.map(function(r){
   var s=r.s,prev=stats(listOf(r.y-1,m)).avg,diff=(s.avg!=null&&prev!=null)?(s.avg-prev):null;
   var c=function(v,b,d){return '<td class="'+(v!=null&&v===b&&rows.length>1?"best":"")+'">'+(v==null?'<span class="missing">—</span>':v.toFixed(d==null?1:d))+"</td>"};
-  return '<tr><td><i class="dot" style="background:'+(YEAR_COLORS[r.y]||"#888")+'"></i><b>'+r.y+"</b></td><td>"+(s.nt||"—")+(s.nt?"일":"")+"</td>"+c(s.avg,bests.avg)+c(s.max,bests.max)+'<td>'+(s.min==null?"—":s.min.toFixed(1))+"</td><td>"+(diff==null?"—":(diff>0?"+":"")+diff.toFixed(1)+"℃")+"</td>"+s.slot.map(function(v,i){return c(v,bests.slot[i])}).join("")+WK.map(function(w,i){return '<td class="'+(rows.length>1&&s.w[w]===bests.w[i]&&s.w[w]>0?"best":"")+'">'+(s.nw?s.w[w]:"—")+"</td>"}).join("")+"</tr>"}).join("")+"</tbody>";
+  return '<tr><td><i class="dot" style="background:'+yearColor(r.y)+'"></i><b>'+r.y+"</b></td><td>"+(s.nt||"—")+(s.nt?"일":"")+"</td>"+c(s.avg,bests.avg)+c(s.max,bests.max)+'<td>'+(s.min==null?"—":s.min.toFixed(1))+"</td><td>"+(diff==null?"—":(diff>0?"+":"")+diff.toFixed(1)+"℃")+"</td>"+s.slot.map(function(v,i){return c(v,bests.slot[i])}).join("")+WK.map(function(w,i){return '<td class="'+(rows.length>1&&s.w[w]===bests.w[i]&&s.w[w]>0?"best":"")+'">'+(s.nw?s.w[w]:"—")+"</td>"}).join("")+"</tr>"}).join("")+"</tbody>";
  $("cmpTable").innerHTML=hd+body;
  $("cmpT1").textContent=label+" · 평균 · 최고 · 최저 기온 (℃)";
- barChart($("cmpC1"),["평균","최고","최저"],rows.map(function(r){return {name:r.y+"년",color:YEAR_COLORS[r.y]||"#888",values:[r.s.avg,r.s.max,r.s.min]}}),{unit:"℃"});
- barChart($("cmpC2"),[1,2,3,4,5].map(function(k){return k+"번 "+META.slots[k]}),rows.map(function(r){return {name:r.y+"년",color:YEAR_COLORS[r.y]||"#888",values:r.s.slot}}),{unit:"℃"});
- barChart($("cmpC3"),WK.map(function(w){return WX[w].ko}),rows.map(function(r){return {name:r.y+"년",color:YEAR_COLORS[r.y]||"#888",values:WK.map(function(w){return r.s.nw?r.s.w[w]:null})}}),{unit:"일",dec:0});
+ barChart($("cmpC1"),["평균","최고","최저"],rows.map(function(r){return {name:r.y+"년",color:yearColor(r.y),values:[r.s.avg,r.s.max,r.s.min]}}),{unit:"℃"});
+ barChart($("cmpC2"),[1,2,3,4,5].map(function(k){return k+"번 "+META.slots[k]}),rows.map(function(r){return {name:r.y+"년",color:yearColor(r.y),values:r.s.slot}}),{unit:"℃"});
+ barChart($("cmpC3"),WK.map(function(w){return WX[w].ko}),rows.map(function(r){return {name:r.y+"년",color:yearColor(r.y),values:WK.map(function(w){return r.s.nw?r.s.w[w]:null})}}),{unit:"일",dec:0});
  var mc=Array.from({length:12},function(_,i){return (i+1)+"월"});
- lineChart($("cmpC4"),mc,ys.map(function(y){return {name:y+"년",color:YEAR_COLORS[y]||"#888",values:mc.map(function(_,i){return MS(y,i+1).avg})}}),{unit:"℃"});
- $("cmpLegend").innerHTML=legend(ys.map(function(y){return [y+"년",YEAR_COLORS[y]||"#888"]}));
+ lineChart($("cmpC4"),mc,ys.map(function(y){return {name:y+"년",color:yearColor(y),values:mc.map(function(_,i){return MS(y,i+1).avg})}}),{unit:"℃"});
+ $("cmpLegend").innerHTML=legend(ys.map(function(y){return [y+"년",yearColor(y)]}));
 }
 
 /* ============ render: issues ============ */
@@ -775,7 +784,7 @@ function renderData(){
 }
 
 function renderAll(){
- renderOverview();renderNote();renderMonthTabs();renderCalendar();if(view==="tab")renderTable();renderCompare();renderIssues();renderData();
+ syncYearSelect();renderOverview();renderNote();renderMonthTabs();renderCalendar();if(view==="tab")renderTable();renderCompare();renderIssues();renderData();
 }
 
 /* ============ sheet sync / queue ============ */
@@ -961,8 +970,9 @@ function bind(){
 }
 
 /* ============ init ============ */
+function syncYearSelect(){var s=$("yearSelect");if(!s)return;var key=YEARS.join(",");if(s.getAttribute("data-yrs")!==key){s.innerHTML=YEARS.map(function(y){return '<option value="'+y+'">'+y+"년</option>"}).join("");s.setAttribute("data-yrs",key)}if(s.value!==String(selY))s.value=String(selY)}
 function fillSelectors(){
- $("yearSelect").innerHTML=YEARS.map(function(y){return '<option value="'+y+'">'+y+"년</option>"}).join("");$("yearSelect").value=String(selY);
+ syncYearSelect();
  $("cmpMonth").innerHTML='<option value="0">연간 전체</option>'+Array.from({length:12},function(_,i){return '<option value="'+(i+1)+'">'+(i+1)+"월</option>"}).join("");$("cmpMonth").value=String(cmp.month);
 }
 function init(){
@@ -977,7 +987,8 @@ function init(){
   var ls=lsStr(LS.sheet);if(!CFG.sheetUrl&&/^https:\/\//.test(ls))CFG.sheetUrl=ls;
   rebuild();
   var ly=0,lm=0;RECS.forEach(function(r){if(Object.keys(r.temps).length){ly=+r.date.slice(0,4);lm=+r.date.slice(5,7)}});
-  var now=new Date();if(ly){selY=ly;selM=lm}else{selY=now.getFullYear();selM=now.getMonth()+1}
+  var now=new Date(),nowY=now.getFullYear(),nowM=now.getMonth()+1;
+  if(YEARS.indexOf(nowY)>=0){selY=nowY;selM=nowM}else if(ly){selY=ly;selM=lm}else{selY=nowY;selM=nowM}
   cmp.month=selM;YEARS.forEach(function(y){cmp.years[y]=true});
   fillSelectors();chipUpdate();setView(lsGet(LS.view,"cal")==="tab"?"tab":"cal");renderAll();
   if(CFG.sheetUrl){syncState="init";chipUpdate();sync(false);setInterval(function(){if(!document.hidden)sync(false)},CFG.pollSeconds*1000)}
